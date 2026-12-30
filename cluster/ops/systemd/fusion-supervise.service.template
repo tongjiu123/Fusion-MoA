@@ -1,0 +1,27 @@
+[Unit]
+Description=Fusion-MoA router and engine prober watchdog
+After=network-online.target
+Wants=network-online.target
+RequiresMountsFor=/opt/fusion-moa
+
+[Service]
+Type=simple
+User=fusion
+UMask=0077
+WorkingDirectory=/opt/fusion-moa
+Environment=FUSION_DEPLOY_DIR=/opt/fusion-moa
+Environment=FUSION_PYTHON=/opt/fusion-moa/.venv/bin/python3
+EnvironmentFile=-/opt/fusion-moa/router.env
+ExecStart=/bin/bash cluster/ops/supervise.sh.template
+ExecReload=/bin/bash cluster/ops/ops.sh router-reload
+Restart=always
+RestartSec=10
+RestartPreventExitStatus=75
+TimeoutStartSec=660
+TimeoutStopSec=7250
+LimitNOFILE=65535
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+/opt/fusion-engine/logs/*.log {
+    su root root
+    daily
+    maxsize 200M
+    rotate 7
+    copytruncate
+    compress
+    delaycompress
+    missingok
+    notifempty
+}

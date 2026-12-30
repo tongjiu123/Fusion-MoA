@@ -1,0 +1,1244 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fusion-MoA 实时流量看板</title>
+<style>
+:root {
+  color-scheme: light;
+  --bg:#f4f7fa; --surface:#fff; --soft:#f7f9fc; --line:#dce4ee;
+  --ink:#17283c; --muted:#536681; --accent:#1458a9; --selected:#e9f2fd;
+  --good:#0b6a4e; --good-bg:#e6f6ef; --bad:#a82936; --bad-bg:#fcebed;
+  --warn:#815015; --warn-bg:#fcf0dc;
+  --series:#17283c; --node1:#175cb8; --node2:#a44b14; --node3:#7846b7;
+  --node4:#007888; --node5:#af3670; --node6:#5c720c;
+  --machine-saturation:62%; --machine-lightness:44%;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark) {
+  :root:not([data-theme]) {
+    color-scheme:dark;
+    --bg:#0f1724; --surface:#172233; --soft:#1c293d; --line:#34445a;
+    --ink:#edf3fa; --muted:#a8b8cf; --accent:#95c5ff; --selected:#233a58;
+    --good:#7ee1b7; --good-bg:#183e36; --bad:#ff9da9; --bad-bg:#4a2836;
+    --warn:#f3c17f; --warn-bg:#453729;
+    --series:#edf3fa; --node1:#79b6ff; --node2:#ffab73; --node3:#c3a3ff;
+    --node4:#62d6df; --node5:#ff8fc2; --node6:#c6d77e;
+    --machine-saturation:72%; --machine-lightness:68%;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme:dark;
+  --bg:#0f1724; --surface:#172233; --soft:#1c293d; --line:#34445a;
+  --ink:#edf3fa; --muted:#a8b8cf; --accent:#95c5ff; --selected:#233a58;
+  --good:#7ee1b7; --good-bg:#183e36; --bad:#ff9da9; --bad-bg:#4a2836;
+  --warn:#f3c17f; --warn-bg:#453729;
+  --series:#edf3fa; --node1:#79b6ff; --node2:#ffab73; --node3:#c3a3ff;
+  --node4:#62d6df; --node5:#ff8fc2; --node6:#c6d77e;
+  --machine-saturation:72%; --machine-lightness:68%;
+}
+* {box-sizing:border-box}
+body {margin:0; color:var(--ink); background:var(--bg); font:14px/1.5 system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+main {max-width:1460px; margin:auto; padding:28px 30px 40px}
+header {display:flex; justify-content:space-between; align-items:flex-start; gap:16px; margin-bottom:17px; flex-wrap:wrap}
+h1,h2,h3,p {margin:0}
+h1 {font-size:clamp(22px,4vw,30px); font-weight:720; letter-spacing:-.025em}
+h2 {font-size:17px}
+h3 {font-size:14px}
+.subtitle,.muted,footer {color:var(--muted)}
+.subtitle {margin-top:4px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.header-tools,.controls,.chips,.panel-head,.badges {display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.header-tools {gap:14px}
+.clocks {display:grid;gap:3px;color:var(--muted);font-size:12px}
+.clocks time {font-family:var(--mono);color:var(--ink);margin-left:8px}
+.panel {background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:15px 17px;margin-bottom:13px;min-width:0}
+.panel-head {justify-content:space-between;margin-bottom:12px}
+.panel-head .controls {gap:9px}
+.cards {display:grid;grid-template-columns:repeat(auto-fit,minmax(166px,1fr));gap:8px}
+.live-cards {grid-template-columns:repeat(6,minmax(0,1fr));margin-bottom:10px}
+.card {border:1px solid var(--line);border-radius:8px;background:var(--soft);padding:8px 10px;min-width:0}
+.card-label {font-size:12px;color:var(--muted)}
+.card-value {margin:3px 0 0;font:650 18px/1.3 var(--mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.card-detail {margin-top:3px;font-size:11px;color:var(--muted)}
+.card.incident .card-value,.alarm {color:var(--bad);font-weight:650}
+button,select,input {font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:7px;padding:5px 9px}
+button {cursor:pointer}
+button:disabled {cursor:default;opacity:.55}
+button[aria-pressed="true"] {background:var(--selected);border-color:var(--accent);color:var(--accent);font-weight:650}
+.primary {color:var(--surface);background:var(--accent);border-color:var(--accent);font-weight:650}
+button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible,svg:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.chips {gap:5px}
+.chips button {font-size:12px}
+.chip-title {font-size:12px;color:var(--muted);margin-right:3px}
+.fields {margin-top:10px;align-items:end}
+.fields label {display:grid;gap:3px;color:var(--muted);font-size:12px}
+.fields input,.fields select {height:33px;font-size:13px}
+.fields input {font-family:var(--mono);max-width:100%}
+.scope {margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+details {margin-top:8px}
+summary {cursor:pointer;font-size:12px;color:var(--accent)}
+details .chips {margin-top:6px}
+.badge {display:inline-block;border-radius:5px;padding:2px 6px;font-size:11px;line-height:1.5;white-space:nowrap;background:var(--soft);color:var(--muted)}
+.badge.good {background:var(--good-bg);color:var(--good)}
+.badge.bad {background:var(--bad-bg);color:var(--bad)}
+.badge.warn {background:var(--warn-bg);color:var(--warn)}
+.badge.bf {color:var(--accent);background:var(--selected)}
+.health-groups {margin-top:10px;display:flex;gap:8px 18px;flex-wrap:wrap}
+.table-wrap {overflow-x:auto}
+table {width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:12px}
+th,td {border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}
+th {background:var(--soft);color:var(--muted);font-weight:600}
+th:first-child,td:first-child {text-align:left}
+tbody tr:last-child td {border-bottom:0}
+tbody tr:hover td {background:var(--soft)}
+tbody tr.selected td {background:var(--selected)}
+.live-table td:first-child,.mono {font-family:var(--mono)}
+.live-table td {padding-top:5px;padding-bottom:5px}
+.live-table .machine-start td {border-top:2px solid var(--line)}
+.live-table small {color:var(--muted);margin-left:6px}
+.model {display:inline-flex;align-items:center;gap:4px}
+.status {font-size:12px;color:var(--muted)}
+.status.bad {color:var(--bad)}
+.note-list {font-size:12px;color:var(--muted);margin:8px 0 0;padding-left:18px;overflow-wrap:anywhere}
+.badge,.card,.status {overflow-wrap:anywhere}
+.queue {font-family:var(--mono)}
+.chart-wrap {position:relative;margin-top:7px}
+.chart-wrap svg {width:100%;display:block;touch-action:pan-y}
+.chart-wrap svg text {fill:var(--muted);font:11px var(--mono)}
+.chart-wrap .grid {stroke:var(--line);stroke-width:1}
+.chart-wrap .cross {stroke:var(--muted);stroke-width:1;stroke-dasharray:4 3;pointer-events:none}
+.chart-wrap .series {fill:none;stroke-linecap:round;stroke-linejoin:round}
+.legend {display:flex;gap:4px 12px;flex-wrap:wrap;margin-top:4px;font-size:11px;color:var(--muted)}
+.legend span {display:inline-flex;align-items:center;gap:4px}
+.tooltip {position:absolute;z-index:2;max-width:calc(100% - 8px);padding:7px 9px;pointer-events:none;background:var(--surface);border:1px solid var(--line);border-radius:8px;box-shadow:0 4px 14px #0002;font:11px/1.45 var(--mono)}
+.tooltip strong {display:block;margin-bottom:2px}
+.tooltip dl {display:grid;grid-template-columns:auto auto;gap:1px 12px;margin:4px 0 0}
+.tooltip dd {margin:0;text-align:right}
+.pager {margin-top:8px;justify-content:flex-end}
+.prefill-controls {column-gap:16px;row-gap:8px}
+.prefill-actions input,.prefill-actions button {font-size:12px}
+.prefill-actions input {width:218px;max-width:100%}
+.prefill-actions input::placeholder {color:var(--muted);opacity:1}
+.prefill-summary {display:flex;flex-wrap:wrap;gap:3px 16px;margin:8px 0;font-variant-numeric:tabular-nums}
+.prefill-scroll {max-height:640px;overflow:auto}
+.prefill-scroll:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+#prefill-req-table {border-collapse:separate;border-spacing:0}
+#prefill-req-table thead th {position:sticky;top:0;z-index:2}
+#prefill-req-table :is(th,td):nth-child(-n+7) {text-align:left}
+#prefill-req-table th {padding:0}
+#prefill-req-table th button {width:100%;padding:6px 8px;border:0;border-radius:0;background:none;color:inherit;text-align:inherit;font-weight:inherit}
+#prefill-req-table th button:focus-visible {outline-offset:-2px}
+#prefill-req-table th button:hover,#prefill-req-table th[aria-sort] button {color:var(--accent);background:var(--selected)}
+#prefill-req-table :is(small,.badge + .badge,.prefill-annotations .badge,.sort-arrow) {margin-left:5px}
+#prefill-req-table .good-text {color:var(--good);font-weight:650}
+#prefill-req-table .warn-text {color:var(--warn);font-weight:650}
+#prefill-req-table .prefill-empty {padding:14px 8px;white-space:normal}
+footer {font-size:12px;display:grid;gap:4px;padding:2px 2px 0}
+[hidden] {display:none !important}
+@media(max-width:1080px) {
+  .live-cards {grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:590px) {
+  main {padding:14px 9px 26px}
+  .panel {padding:11px 9px}
+  .live-cards {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cards:not(.live-cards) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .card-value {font-size:15px}
+  .table-wrap :is(th,td):first-child {position:sticky;left:0;background:var(--surface)}
+  .table-wrap th:first-child {background:var(--soft)}
+  .table-wrap .selected td:first-child {background:var(--selected)}
+  #prefill-req-table thead th:first-child {z-index:3}
+  #prefill-req-table td:first-child {z-index:1}
+}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <div>
+      <h1>Fusion-MoA 实时流量看板</h1>
+      <p class="subtitle"><span id="topology-subtitle"></span><span id="mode" class="badge">连接中</span></p>
+    </div>
+    <div class="header-tools">
+      <div class="clocks" aria-label="服务器时钟">
+        <div>北京时间 UTC+8 <time id="clock-cn">—</time></div>
+        <div>伦敦时间 UTC+0 <time id="clock-uk">—</time></div>
+      </div>
+      <button id="theme" aria-label="切换浅色和深色主题">切换主题</button>
+    </div>
+  </header>
+
+  <section class="panel" aria-labelledby="live-heading">
+    <div class="panel-head">
+      <h2 id="live-heading">实时集群健康</h2>
+      <div class="controls">
+        <span id="live-status" class="status" role="status">正在探测…</span>
+        <button id="refresh-live">立即刷新</button>
+        <button id="live-toggle" aria-pressed="true">实时监控 10s</button>
+      </div>
+    </div>
+    <div id="live-cards" class="cards live-cards"></div>
+    <div class="table-wrap">
+      <table class="live-table">
+        <thead><tr><th>实例</th><th>排队</th><th>在跑</th><th>网关</th><th>D12 主引擎</th><th>DRAIN</th><th>物理机</th><th>模型 / 精度</th><th>累计请求</th><th>会诊 / 提案 / 专家</th><th>补救 / 耗尽</th><th>非法工具拦截</th></tr></thead>
+        <tbody id="live-rows"></tbody>
+      </table>
+    </div>
+    <div id="health-groups" class="health-groups"></div>
+    <p id="live-flags" class="status" hidden></p>
+  </section>
+
+  <section class="panel" aria-labelledby="query-heading">
+    <div class="panel-head">
+      <h2 id="query-heading">历史窗口</h2>
+      <div class="controls"><span id="query-status" class="status" role="status">正在查询…</span><button id="export" disabled>导出 JSON</button></div>
+    </div>
+    <div id="presets" class="chips">
+      <button data-min="5">最近 5 分钟</button><button data-min="15">15 分钟</button><button data-min="60">1 小时</button>
+      <button data-min="240">4 小时</button><button data-min="720">12 小时</button><button data-min="1440">24 小时</button>
+      <button data-min="today">今天</button>
+    </div>
+    <div class="controls fields">
+      <label>起始<input id="from" type="datetime-local" step="1"></label>
+      <label>结束<input id="to" type="datetime-local" step="1"></label>
+      <label>时区<select id="tz"><option value="8">北京时间 UTC+8</option><option value="0">伦敦时间 UTC+0</option></select></label>
+      <label>分桶<select id="bucket"><option value="1">1 分钟</option><option value="5">5 分钟</option><option value="15">15 分钟</option><option value="30">30 分钟</option><option value="60">60 分钟</option></select></label>
+      <button id="query" class="primary">查询</button>
+    </div>
+    <div class="scope">
+      <div id="machines" class="chips" aria-label="机器范围"></div>
+      <details id="peer-scope"><summary>按实例筛选</summary><div id="peers" class="chips" aria-label="实例范围"></div></details>
+    </div>
+    <ul id="notes" class="note-list" hidden></ul>
+  </section>
+
+  <section id="results" hidden>
+    <section class="panel" aria-labelledby="kpis-heading">
+      <div class="panel-head"><h2 id="kpis-heading">窗口指标 <span id="scope-name" class="muted"></span></h2></div>
+      <div id="kpis" class="cards"></div>
+    </section>
+    <section class="panel" aria-labelledby="trend-heading">
+      <div class="panel-head"><h2 id="trend-heading">流量趋势</h2><span id="chart-zone" class="status"></span></div>
+      <div id="metrics" class="chips" aria-label="趋势指标"></div>
+      <div class="chart-wrap" id="chart"></div>
+      <div class="legend" id="legend"></div>
+    </section>
+    <section class="panel" aria-labelledby="compare-heading">
+      <div class="panel-head"><h2 id="compare-heading">横向对比</h2><div id="comparison" class="chips"><button data-view="machines" aria-pressed="true">机器</button><button data-view="peers" aria-pressed="false">实例</button></div></div>
+      <div class="table-wrap"><table id="compare-table"></table></div>
+    </section>
+    <section class="panel" aria-labelledby="prefill-req-heading">
+      <div class="panel-head">
+        <h2 id="prefill-req-heading">近期逐请求 TPS 与 Prefill 明细</h2>
+        <span id="prefill-req-status" class="status" aria-live="polite"></span>
+      </div>
+      <div class="controls prefill-controls">
+        <div id="prefill-limit" class="chips" role="group" aria-label="显示条数">
+          <button data-limit="100" aria-pressed="false">最近 100 条</button>
+          <button data-limit="200" aria-pressed="true">最近 200 条</button>
+          <button data-limit="300" aria-pressed="false">最近 300 条</button>
+          <button data-limit="all" aria-pressed="false" title="最多显示 500 条">全部已返回</button>
+        </div>
+        <div id="prefill-filter" class="chips" role="group" aria-label="Prefill 样本筛选">
+          <button data-filter="all" aria-pressed="true">全部</button>
+          <button data-filter="eligible" aria-pressed="false">可前缀亲和</button>
+          <button data-filter="affinity_no_prefill" aria-pressed="false">亲和免 Prefill</button>
+          <button data-filter="need_reprefill" aria-pressed="false">需重新 Prefill</button>
+          <button data-filter="same_source_reprefill" aria-pressed="false">同源间断 / 转移</button>
+          <button data-filter="slow_decode" aria-pressed="false">慢解码 &lt;15 tok/s</button>
+          <button data-filter="slow_ttft" aria-pressed="false">慢首包 ≥10s</button>
+          <button data-filter="trunc_length" aria-pressed="false">length 截断</button>
+        </div>
+        <div class="controls prefill-actions">
+          <input id="prefill-search" type="search" aria-label="搜索近期请求" placeholder="搜实例 / 模型 / 会话 / ID…">
+          <button id="prefill-export-csv" type="button" disabled>导出明细 CSV</button>
+        </div>
+      </div>
+      <p id="prefill-req-summary" class="status prefill-summary"></p>
+      <div class="table-wrap prefill-scroll" tabindex="0" role="region" aria-labelledby="prefill-req-heading">
+        <table id="prefill-req-table" aria-labelledby="prefill-req-heading"></table>
+      </div>
+    </section>
+    <section class="panel" aria-labelledby="moa-heading">
+      <div class="panel-head"><h2 id="moa-heading">MoA 会诊</h2><span class="status">全池网关采集 · 全窗口</span></div>
+      <div class="table-wrap"><table id="moa-table"></table></div>
+      <div id="moa-probes" class="status"></div>
+    </section>
+    <section class="panel" aria-labelledby="detail-heading">
+      <div class="panel-head"><h2 id="detail-heading">分时段明细</h2><span id="detail-zone" class="status"></span></div>
+      <div class="table-wrap"><table id="detail-table"></table></div>
+      <div class="controls pager"><button id="prev-page">上一页</button><span id="page-number" class="status"></span><button id="next-page">下一页</button></div>
+    </section>
+    <section class="panel" aria-labelledby="incident-heading">
+      <div class="panel-head"><h2 id="incident-heading">状态与亲和</h2><span class="status">全窗口</span></div>
+      <div id="diagnostics" class="cards"></div>
+      <details id="event-details" hidden><summary>路由生命周期事件</summary><ul id="router-events" class="note-list"></ul></details>
+    </section>
+  </section>
+
+  <footer>
+    <p>对外 HTTP 契约为 200 / 400，以抓包响应状态行为准。入口 RPM 和成功率按路由内部状态统计，429 / 502 / 504 等用于排障。流式响应提交 200 后仍可能中途失败。</p>
+    <p>账面读入 = 缓存命中 + 真算。TTFT 取抓包首个 SSE data 事件。shim 499 表示转换层记录到调用方提前断开。</p>
+  </footer>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const MACHINE_COLORS = new Map([
+  ['node1','var(--node1)'], ['node2','var(--node2)'], ['node3','var(--node3)'],
+  ['node4','var(--node4)'], ['node5','var(--node5)'], ['node6','var(--node6)']
+]);
+const DASH_PATTERNS = ['none', '6 4', '2 3', '8 3 2 3', '10 3 2 3 2 3'];
+const naturalOrder = new Intl.Collator('en', {numeric:true});
+const MODE = {local:'本机直连'};
+const ZONES = {8:'北京时间 UTC+8',0:'伦敦时间 UTC+0'};
+const METRICS = {
+  rpm:['RPM 全部', x => x.rpm],
+  rpm200:['RPM 200', x => x.rpm_200],
+  load:['并发/排队峰值', x => x.peak_sum_load],
+  ttft:['TTFT P50 (s)', x => x.ttft?.p50],
+  total:['TPM 总计', x => x.tpm_total],
+  prompt:['TPM 读入', x => x.tpm_in],
+  cached:['TPM 缓存命中', x => x.tpm_cached],
+  computed:['TPM 真算', x => x.tpm_computed_in],
+  completion:['TPM 出字', x => x.tpm_out],
+  tps:['TPS 出字', x => x.tps_out],
+  incident:['断连/异常数', x => (x.entry_err || 0) + (x.shim_499_count || 0)],
+};
+const nf = new Intl.NumberFormat('en-US', {maximumFractionDigits:3});
+const compact = new Intl.NumberFormat('en-US', {notation:'compact',maximumFractionDigits:2});
+const exact = value => value == null || !Number.isFinite(value) ? '—' : nf.format(value);
+const integer = n => n == null ? '—' : nf.format(n);
+const pct = n => n == null ? '—' : (n * 100).toFixed(1) + '%';
+const elapsed = n => n == null ? '—' : exact(n) + ' s';
+const capacity = (used, max) => integer(used) + ' / ' + integer(max);
+const metrics = (item, keys) => keys.map(k => exact(item?.[k])).join(' / ');
+const state = {
+  data:null, scope:'both', view:'machines', metric:'rpm', page:0, offset:8, clock:null,
+  prefillLimit:'200', prefillFilter:'all', prefillSort:{key:'t',dir:'desc'},
+  windowPreset:'60', liveTimer:null, livePending:false, query:null,
+  machines:[], peers:[], peerMeta:{}, expertNames:['D16','D9','D13'], liveTopology:null
+};
+const PRESET_BUCKETS = {'5':'1','15':'1','60':'5','240':'15','720':'30','1440':'30','today':'15'};
+const numericMachine = machine => /^\d+$/.test(machine);
+const machineTitle = machine => numericMachine(machine) ? '.' + machine : machine;
+const peerScope = name => 'p:' + name;
+const peerName = key => key.slice(2);
+const isPeerKey = key => key.startsWith('p:');
+const titleOf = key => key === 'both' ? '全部合计' : isPeerKey(key) ? peerName(key) : machineTitle(key.slice(1));
+const peerMachine = name => String(state.peerMeta[name]?.machine ?? name.split('-')[0]);
+const machineOf = key => isPeerKey(key) ? peerMachine(peerName(key)) : key.slice(1);
+const timeframe = (ms, offset, full = false) => new Date(ms + offset * 3600000).toISOString().slice(full ? 0 : 5, full ? 19 : 16).replace('T',' ');
+const byZone = (ms, seconds = false) => timeframe(ms, state.offset, seconds).slice(seconds ? 5 : 0);
+const dateInput = ms => timeframe(ms, state.offset, true).replace(' ','T');
+const fromInput = (input, offset = state.offset) => Date.parse(input.value ? input.value + 'Z' : '') - offset * 3600000;
+const entryFor = (entries, key) => entries && Object.hasOwn(entries,key) ? entries[key] || {} : {};
+const historyRow = (row, key) => isPeerKey(key) ? entryFor(row?.by_peer,peerName(key)) : entryFor(row,key);
+const total = key => isPeerKey(key)
+  ? entryFor(state.data?.totals_by_peer,peerName(key)) : entryFor(state.data?.totals,key);
+
+function element(tag, content, css) {
+  const el = document.createElement(tag);
+  if (content instanceof Node) el.append(content);
+  else if (content != null) el.textContent = content;
+  if (css) el.className = css;
+  return el;
+}
+function badge(text, kind = '', tooltip = '') {
+  const el = element('span', text, 'badge ' + kind);
+  if (tooltip) el.title = tooltip;
+  return el;
+}
+function modelCell(model = {}, showHistory = false) {
+  const cell = element('span', model.model_label || '—', 'model');
+  const details = [...new Set([model.model_id, model.model_root].filter(Boolean))];
+  if (details.length) cell.title = details.join('\n');
+  if (model.precision) cell.append(badge(model.precision, model.precision === 'BF16' ? 'bf' : ''));
+  if (model.context_label) cell.append(badge(model.context_label));
+  if (showHistory && model.active_in_config === false) cell.append(badge('历史'));
+  return cell;
+}
+function countModels(peers) {
+  const counts = new Map();
+  for (const peer of peers) {
+    const label = peer?.model_label || '未知模型';
+    counts.set(label, (counts.get(label) || 0) + 1);
+  }
+  return [...counts];
+}
+function modelBreakdown(counts) {
+  return counts.sort(([a],[b]) => naturalOrder.compare(a,b))
+    .map(([label,count]) => label + ' ×' + count).join(' / ');
+}
+function card(label, main, detail, alert = false) {
+  const box = element('div', null, 'card' + (alert ? ' incident' : ''));
+  box.append(element('div', label, 'card-label'), element('div', main, 'card-value'));
+  if (detail) box.append(element('div', detail, 'card-detail'));
+  return box;
+}
+function alertValue(n) {
+  return element('span', integer(n), n > 0 ? 'alarm' : '');
+}
+function row(values, tag = 'td') {
+  const tr = element('tr');
+  for (const value of values) {
+    const cell = element(tag, value);
+    if (tag === 'th') cell.scope = 'col';
+    tr.append(cell);
+  }
+  return tr;
+}
+function table(id, headers, rows) {
+  const head = element('thead'), body = element('tbody');
+  head.append(row(headers, 'th'));
+  body.append(...rows);
+  $(id).replaceChildren(head, body);
+}
+function status(id, content, failure = false) {
+  $(id).textContent = content;
+  $(id).classList.toggle('bad', failure);
+}
+function buttonGroup(id, items, attr) {
+  $(id).replaceChildren(...items.map(([key,label]) => {
+    const button = element('button', label);
+    button.dataset[attr] = key;
+    return button;
+  }));
+}
+function pressed(id, attr, selected) {
+  for (const b of $(id).querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset[attr] === selected));
+}
+function syncTopology(payload, source) {
+  if (source === 'live') {
+    state.liveTopology = {
+      ...payload.topology,
+      machines:payload.machines ?? payload.topology?.machines ?? [],
+      peers:payload.peers ?? payload.topology?.peers ?? [],
+      summary:payload.summary
+    };
+  }
+  const live = state.liveTopology;
+  const history = source === 'query' ? payload : state.data;
+  const historyTopology = history?.topology || {};
+  const activeTopology = live ?? historyTopology;
+  const activePeers = activeTopology.peers || [];
+  const activeMeta = new Map(activePeers.map(peer => [peer.name, peer]));
+  const historyMeta = history?.peer_meta || {};
+  const names = [...new Set([...(history?.peers || []), ...activeMeta.keys()])];
+  state.peerMeta = Object.fromEntries(names.map(name => {
+    const past = Object.hasOwn(historyMeta,name) ? historyMeta[name] : {};
+    const now = activeMeta.get(name);
+    if (!now) return [name, live ? {...past,active_in_config:false} : past];
+    const meta = {...past,...now,active_in_config:true};
+    if (!now.model_id || !past.model_id || now.model_id === past.model_id) {
+      for (const field of ['model_label','model_id','model_root','precision','context_label','max_model_len']) {
+        meta[field] = now[field] ?? past[field];
+      }
+    }
+    return [name,meta];
+  }));
+
+  const machineIds = [...new Set([...(history?.machines || []), ...(activeTopology.machines || []),
+    ...names.map(peerMachine).filter(Boolean)].map(String))];
+  const preferred = [...MACHINE_COLORS.keys()].filter(m => machineIds.includes(m));
+  const extra = machineIds.filter(m => !MACHINE_COLORS.has(m));
+  extra.sort((a,b) => {
+    const numeric = numericMachine(a);
+    return Number(numericMachine(b)) - Number(numeric)
+      || (numeric ? naturalOrder.compare(a,b) : Number(a > b) - Number(a < b));
+  });
+  const machines = [...preferred,...extra];
+  const ranks = new Map(machines.map((m,i) => [m,i]));
+  const peers = names.sort((a,b) => (ranks.get(peerMachine(a)) ?? Infinity) - (ranks.get(peerMachine(b)) ?? Infinity)
+    || naturalOrder.compare(a,b));
+  const machinesChanged = machines.join('\0') !== state.machines.join('\0');
+  const peersChanged = peers.join('\0') !== state.peers.join('\0');
+  state.machines = machines;
+  state.peers = peers;
+
+  const moaExperts = Object.keys(history?.moa || {}).filter(name => name !== 'd12_memo' && name !== 'probe_count');
+  const topologyExperts = Object.values(activeTopology.experts || {});
+  const discoveredExperts = [...new Set(topologyExperts.flatMap(Object.keys))];
+  state.expertNames = history?.expert_names ?? (moaExperts.length ? moaExperts
+    : discoveredExperts.length ? discoveredExperts : ['D16','D9','D13']);
+
+  const summary = live?.summary || {};
+  const modelCounts = Object.entries(summary.model_counts || {});
+  const breakdown = modelBreakdown(modelCounts.length ? modelCounts : countModels(activePeers.map(p => state.peerMeta[p.name])));
+  const machineCount = summary.total_machines ?? activeTopology.machines?.length ?? machines.length;
+  const peerCount = summary.total_peers ?? activePeers.length;
+  const expertCount = summary.total_experts ?? topologyExperts.reduce((n,side) => n + Object.keys(side).length,0);
+  $('topology-subtitle').textContent = machineCount + ' 台机器 · ' + peerCount + ' 个主模型实例'
+    + (breakdown ? '（' + breakdown + '）' : '') + ' · ' + expertCount + ' 个专家';
+
+  if (machinesChanged || !$('machines').firstElementChild) {
+    buttonGroup('machines',[['both','全部合计'],...machines.map(m => ['m' + m,machineTitle(m)])],'scope');
+  }
+  if (peersChanged) buttonGroup('peers',peers.map(name => [peerScope(name),name]),'scope');
+  $('peer-scope').querySelector('summary').textContent = '按 ' + peers.length + ' 组实例筛选';
+  $('comparison').querySelector('[data-view=machines]').textContent = machines.length + ' 台机器';
+  $('comparison').querySelector('[data-view=peers]').textContent = peers.length + ' 组实例';
+  const scopeExists = isPeerKey(state.scope) ? Object.hasOwn(state.peerMeta,peerName(state.scope))
+    : state.scope === 'both' || machines.some(m => state.scope === 'm' + m);
+  if (!scopeExists) {
+    state.scope = 'both';
+    state.view = 'machines';
+    state.page = 0;
+  }
+  pressed('machines','scope',state.scope);
+  pressed('peers','scope',state.scope);
+  pressed('comparison','view',state.view);
+  return machinesChanged || peersChanged;
+}
+function onChoice(id, attr, choose) {
+  $(id).addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button?.dataset[attr]) choose(button.dataset[attr]);
+  });
+}
+async function api(path, signal) {
+  const res = await fetch(path, {cache:'no-store', signal});
+  const body = await res.json();
+  if (!res.ok || body.ok === false) throw new Error(body.error || body.err || 'HTTP ' + res.status);
+  return body;
+}
+function syncClock(iso, mode) {
+  if (MODE[mode]) $('mode').textContent = MODE[mode];
+  const ms = Date.parse(iso);
+  if (Number.isFinite(ms)) {
+    state.clock = {ms, at:Date.now()};
+    showClocks();
+  }
+}
+function showClocks() {
+  if (!state.clock) return;
+  const ms = state.clock.ms + (Date.now() - state.clock.at);
+  $('clock-cn').textContent = timeframe(ms,8,true);
+  $('clock-uk').textContent = timeframe(ms,0,true);
+}
+function sampleWindow(key) {
+  const now = state.clock ? state.clock.ms + Date.now() - state.clock.at : Date.now();
+  const offset = state.offset * 3600000;
+  const start = key === 'today' ? Math.floor((now + offset) / 86400000) * 86400000 - offset : now - Number(key) * 60000;
+  $('from').value = dateInput(start);
+  $('to').value = dateInput(now);
+  if (PRESET_BUCKETS[key]) $('bucket').value = PRESET_BUCKETS[key];
+}
+function healthBadge(item, label) {
+  const code = item?.status ?? item?.health_status;
+  const problem = item?.err === '超时' ? '超时' : '不可达';
+  const text = item?.ok ? (code || '正常') : item?.ok === false ? (code || problem) : '未知';
+  const hint = [item?.url || item?.gateway_url, item?.err, item?.note].filter(Boolean).join(' · ');
+  return badge((label ? label + ' ' : '') + text, item?.ok ? 'good' : item?.ok === false ? 'bad' : '', hint);
+}
+function diskLabel(disk) {
+  if (!Number.isFinite(disk?.free)) return '—';
+  return exact(Math.round(disk.free / (1024 ** 3) * 10) / 10) + ' GiB';
+}
+function processLabel(item) {
+  return item?.ok ? '运行' : item?.ok === false ? '停' : '未知';
+}
+function renderLiveStatus(data) {
+  const s = data.summary || {};
+  const n = s.total_peers ?? data.peers?.length ?? 0;
+  const ts = Date.parse(data.server_now);
+  status('live-status', '网关 ' + integer(s.healthy_gateways) + '/' + n + ' · 主引擎 ' + integer(s.healthy_engines) + '/' + n
+    + (Number.isFinite(ts) ? ' · ' + byZone(ts) + ' 更新' : ''));
+}
+function renderLive(data) {
+  const s = data.summary || {}, i = data.infra || {}, router = i.router || {}, peers = data.peers || [];
+  const drains = i.drain_files || s.drain_files || [];
+  const watchdog = i.supervise, prober = i.remote_engine_prober;
+  const remoteWatchdogs = data.topology?.remote_supervise ?? {};
+  const watchdogLabels = Object.entries(remoteWatchdogs).map(([m,info]) => machineTitle(m) + ' 看门狗 · ' + processLabel(info));
+  const sampled = peers.filter(p => p.active != null && p.queued != null).length;
+  const denom = '有效采样 ' + sampled + ' / ' + peers.length + ' 组';
+  const listenerLabel = '监听 ' + integer(router.listeners) + ' · PID ' + (router.pids?.join(', ') || '—');
+  $('live-cards').replaceChildren(
+    card((i.router_port ?? data.topology?.router_port ?? 18043) + ' 入口', healthBadge(router), listenerLabel, router.ok === false),
+    card('全池在跑', capacity(peers.some(p => p.active != null) ? s.total_active : null,s.total_max_active), denom),
+    card('全池排队', capacity(peers.some(p => p.queued != null) ? s.total_queued : null,s.total_max_queued), denom, s.total_queued > 0),
+    card('DRAIN 标记数', integer(Array.isArray(drains) ? drains.length : drains), '维护标记 ' + integer(i.maintenance_files?.length)),
+    card('本机看门狗 / 探活器', processLabel(watchdog) + ' / ' + processLabel(prober), watchdogLabels.join(' · '), watchdog?.ok === false || prober?.ok === false),
+    card('本机磁盘剩余', diskLabel(i.disk), i.disk?.used_percent == null ? i.disk?.err : '部署目录所在分区已用 ' + exact(i.disk.used_percent) + '%')
+  );
+  $('live-rows').replaceChildren(...peers.map((p,index) => {
+    const maintenance = badge('维护', 'warn');
+    const gateway = element('span', healthBadge(p));
+    if (p.maintenance) gateway.append(element('small', maintenance));
+    const requests = element('span',integer(p.requests));
+    if (p.metrics_err) requests.title = '/metrics · ' + p.metrics_err;
+    const r = row([
+      p.name, element('span', capacity(p.queued,p.max_queued), p.queued > 0 ? 'queue alarm' : 'queue'),
+      element('span', capacity(p.active,p.max_active), 'queue'), gateway, healthBadge(p.engine),
+      p.drained ? badge('DRAIN','warn') : '—', machineTitle(p.machine), modelCell(p), requests,
+      metrics(p,['panel_events','d12_proposal_requests','analyst_requests']),
+      metrics(p,['output_contract_recoveries','output_contract_recovery_exhausted']), alertValue(p.invalid_tool_arguments_blocked)
+    ]);
+    if (index && peers[index - 1].machine !== p.machine) r.classList.add('machine-start');
+    return r;
+  }));
+  const healthByMachine = new Map();
+  for (const endpoint of [...(data.experts || []), ...(data.bridges || [])]) {
+    const machine = String(endpoint.machine);
+    if (!healthByMachine.has(machine)) healthByMachine.set(machine,[]);
+    healthByMachine.get(machine).push(endpoint);
+  }
+  const groups = [...new Set([...state.machines,...healthByMachine.keys()])].filter(m => healthByMachine.has(m));
+  $('health-groups').replaceChildren(...groups.map(m => {
+    const group = element('div', null, 'badges');
+    group.append(element('span',machineTitle(m) + ' 专家 / 桥','chip-title'));
+    for (const p of healthByMachine.get(m)) {
+      group.append(healthBadge(p,p.name === 'Claude' ? 'Claude 桥' : p.name));
+    }
+    return group;
+  }));
+  const marks = [...(Array.isArray(drains) ? drains : []), ...(i.maintenance_files || [])];
+  $('live-flags').hidden = !marks.length;
+  $('live-flags').textContent = marks.join(' · ');
+}
+async function refreshLive() {
+  if (state.livePending) return;
+  state.livePending = true;
+  $('refresh-live').disabled = true;
+  try {
+    const live = await api('/api/live');
+    syncClock(live.server_now,live.mode);
+    const topologyChanged = syncTopology(live,'live');
+    renderLive(live);
+    state.live = live;
+    renderLiveStatus(live);
+    if (topologyChanged) render();
+    else if (state.data) renderComparison();
+  } catch (err) {
+    status('live-status', '刷新失败 · ' + err.message, true);
+  } finally {
+    state.livePending = false;
+    $('refresh-live').disabled = false;
+  }
+}
+function renderKpis(x) {
+  const t = x.ttft, lat = x.entry_latency, p = x.prompt_len;
+  const pf = x.prefill || {};
+  const series = [
+    ['入口请求', integer(x.entry_requests), '内部 200 ' + pct(x.success_rate) + ' · 异常 ' + integer(x.entry_err)],
+    ['总 RPM / 有效 200 RPM', metrics(x,['rpm','rpm_200'])],
+    ['并发 / 排队峰值', exact(x.peak_sum_load), '单组最大 ' + exact(x.peak_peer_load)],
+    ['TTFT P50 / P90 / Max (s)', metrics(t,['p50','p90','max']), '样本 ' + integer(t?.n) + ' · P95 ' + elapsed(t?.p95)],
+    ['入口总耗时 P50 / P90 / Max (s)', metrics(lat,['p50','p90','max'])],
+    ['TPM 总计', integer(x.tpm_total)],
+    ['TPM 读入', integer(x.tpm_in)],
+    ['TPM 缓存命中', integer(x.tpm_cached), '命中率 ' + pct(x.cache_hit_rate)],
+    ['TPM 真算', integer(x.tpm_computed_in)],
+    ['需要重新 Prefill', integer(pf.need_reprefill), '占比 ' + pct(pf.need_reprefill_rate)
+      + ' · 首次冷算 ' + integer(pf.cold_new_prefill) + ' · 转移重算 ' + integer(pf.same_source_moved_reprefill)],
+    ['同源间断致重算', integer(pf.same_source_gap_reprefill), '占比 ' + pct(pf.same_source_gap_rate)
+      + ' · 含转移共 ' + integer(pf.same_source_total_reprefill) + ' · 间断 P50 ' + elapsed(pf.same_source_gap_seconds?.p50),
+      pf.same_source_gap_reprefill > 0],
+    ['前缀亲和免 Prefill', integer(pf.affinity_no_prefill), '占比 ' + pct(pf.affinity_no_prefill_rate)
+      + ' · 省算 ' + integer(pf.saved_cached_tokens) + ' tok · 样本 ' + integer(pf.samples)],
+    ['TPM 出字', integer(x.tpm_out), 'TPS 出字 ' + exact(x.tps_out)],
+    ['思考 token 占比', pct(x.reasoning_ratio), '图像 token ' + integer(x.image_tokens)],
+    ['单条读入 P50 / P90 / Max', metrics(p,['p50','p90','max'])],
+    ['empty_stream 断连', integer(x.empty_stream_count), null, x.empty_stream_count > 0],
+    ['504 排队超时', integer(x.timeout_504_count), null, x.timeout_504_count > 0],
+    ['429 队列满', integer(x.queue_full_429_count), null, x.queue_full_429_count > 0],
+    ['shim 499 中途断连', integer(x.shim_499_count), null, x.shim_499_count > 0],
+    ['超 1M 被拒', integer(x.overflow_reject_count), null, x.overflow_reject_count > 0],
+    ['empty_content 空正文', integer(x.empty_content_count), null, x.empty_content_count > 0]
+  ];
+  $('scope-name').textContent = '· ' + titleOf(state.scope);
+  $('kpis').replaceChildren(...series.map(args => card(...args)));
+}
+function prefillCount(count, ratio) {
+  return integer(count) + (ratio == null ? '' : ' (' + pct(ratio) + ')');
+}
+function historicalColumns(x) {
+  const pf = x.prefill || {};
+  return [integer(x.entry_requests), pct(x.success_rate), exact(x.peak_sum_load), elapsed(x.ttft?.p50),
+    integer(x.tpm_in), integer(x.tpm_computed_in), integer(x.tpm_out), pct(x.cache_hit_rate),
+    prefillCount(pf.need_reprefill, pf.need_reprefill_rate), prefillCount(pf.same_source_gap_reprefill, pf.same_source_gap_rate),
+    prefillCount(pf.affinity_no_prefill, pf.affinity_no_prefill_rate),
+    alertValue(x.shim_499_count), alertValue(x.timeout_504_count), alertValue(x.empty_stream_count)];
+}
+const columns = ['入口','200%','负载峰值','TTFT P50','TPM 读入','TPM 真算','TPM 出字','缓存命中',
+  '需重算','同源间断','亲和免算','shim 499','504','empty_stream'];
+function renderComparison() {
+  const peerView = state.view === 'peers';
+  const keys = peerView ? state.peers.map(peerScope) : state.machines.map(m => 'm' + m);
+  const modelsByMachine = new Map();
+  if (!peerView) {
+    for (const name of state.peers) {
+      const model = state.peerMeta[name];
+      if (model.active_in_config === false) continue;
+      const machine = peerMachine(name);
+      if (!modelsByMachine.has(machine)) modelsByMachine.set(machine,[]);
+      modelsByMachine.get(machine).push(model);
+    }
+  }
+  table('compare-table', ['范围','模型 / 精度',...columns], keys.map(key => {
+    const model = peerView ? modelCell(state.peerMeta[peerName(key)],true)
+      : modelBreakdown(countModels(modelsByMachine.get(machineOf(key)) || [])) || '—';
+    const r = row([titleOf(key),model,...historicalColumns(total(key))]);
+    if (key === state.scope) r.className = 'selected';
+    return r;
+  }));
+}
+const prefillRequestColumns = [
+  ['t','时间'], ['peer','实例'], ['model','模型'], ['source_key','同源会话'],
+  ['affinity_eligibility','能否前缀亲和'], ['affinity','路由亲和'], ['kind','Prefill 判定'],
+  ['gap_seconds','同源间隔'], ['prompt_tokens','读入 Token'], ['cached_tokens','缓存命中'],
+  ['computed_tokens','真算 Prefill'], ['prefill_tps','Prefill 速度'], ['completion_tokens','出字 Token'],
+  ['decode_tps','Decode TPS'], ['e2e_tps','端到端 TPS'], ['ttft_seconds','TTFT'],
+  ['decode_seconds','Decode 耗时'], ['total_seconds','总耗时']
+];
+const prefillSearchFields = ['peer','model','source_key','id','finish_reason','note'];
+const prefillCsvFields = [...prefillRequestColumns.map(([key]) => key),
+  'id','machine','status','source_seq','source_total','msg_count_hint','is_multi_turn',
+  'can_prefix_affinity','prev_peer','same_peer_as_prev','cache_hit_rate','stream','request_bytes',
+  'created_cache_tokens','reasoning_tokens','image_tokens','finish_reason','note','peer_kv_usage','effective_prefill_tps'];
+const tpsFormat = new Intl.NumberFormat('en-US',{minimumFractionDigits:1,maximumFractionDigits:1});
+const tokenSpeed = n => Number.isFinite(n) ? tpsFormat.format(n) + ' tok/s' : '—';
+const prefillEligibility = {
+  same_source_followup:['可亲和（同源续轮）','good'],
+  router_affinity:['可亲和（路由命中）','bf'],
+  same_source_seed:['同源首轮（后续可复用）','bf'],
+  multi_turn_first_seen:['多轮首见','warn'],
+  single_cold:['单轮冷请求']
+};
+const prefillKinds = {
+  affinity_no_prefill:['亲和免算','good'],
+  other_no_prefill:['缓存免算','good'],
+  same_source_gap_reprefill:['同源间断重算','warn'],
+  same_source_moved_reprefill:['同源转移重算','bad'],
+  cold_new_prefill:['首次冷算']
+};
+const affinityNames = new Map([['kept','保留'],['new','新建'],['moved','转移']]);
+const isSameSourceReprefill = kind => kind === 'same_source_gap_reprefill' || kind === 'same_source_moved_reprefill';
+function matchesPrefillFilter(r, filter) {
+  if (filter === 'all') return true;
+  if (filter === 'eligible') return r.can_prefix_affinity === true;
+  if (filter === 'need_reprefill') return isSameSourceReprefill(r.kind) || r.kind === 'cold_new_prefill';
+  if (filter === 'same_source_reprefill') return isSameSourceReprefill(r.kind);
+  if (filter === 'slow_decode') return r.decode_tps != null && r.decode_tps < 15;
+  if (filter === 'slow_ttft') return r.ttft_seconds != null && r.ttft_seconds >= 10;
+  if (filter === 'trunc_length') return r.finish_reason === 'length';
+  return r.kind === filter;
+}
+function prefillRequestRow(r) {
+  const stamp = Date.parse(r.t);
+  const size = r.request_bytes == null ? '—' : exact(r.request_bytes / 1024) + ' KB';
+  const stream = r.stream === true ? '流式' : r.stream === false ? '非流式' : '—';
+  const time = element('time',byZone(stamp,true),'mono');
+  time.dateTime = r.t;
+  time.title = [timeframe(stamp,state.offset,true) + ' · ' + ZONES[state.offset], r.t + ' (UTC)',
+    '请求 ID ' + r.id, '请求体大小 ' + size, '响应方式 ' + stream, '备注 ' + (r.note || '—')].join('\n');
+
+  const peer = element('span',r.peer || '—','mono prefill-annotations');
+  if (r.machine != null) peer.append(element('small',machineTitle(String(r.machine)),'muted'));
+  if (r.peer_kv_usage != null) peer.append(badge('KV ' + pct(r.peer_kv_usage)));
+  const model = element('span',r.model || '—','prefill-annotations');
+  if (r.image_tokens > 0) model.append(badge('图 ' + integer(r.image_tokens),'','图像 Token'));
+  if (r.stream === false) model.append(badge('非流'));
+  const source = element('span');
+  source.title = '同源指纹 ' + (r.source_key ? '#' + r.source_key : '—') + '\n消息数提示 ' + integer(r.msg_count_hint);
+  if (r.source_key) {
+    source.append(badge('#' + r.source_key,'mono'),
+      badge(r.source_total >= 2 ? '第 ' + r.source_seq + '/' + r.source_total + ' 次' : '首轮'));
+  } else {
+    source.textContent = '—';
+  }
+  const routing = element('span',affinityNames.get(r.affinity) || '—');
+  if (r.prev_peer) routing.append(element('small','← ' + r.prev_peer,'muted mono'));
+  const gap = element('span',elapsed(r.gap_seconds),r.gap_seconds >= 60 ? 'warn-text' : '');
+  if (r.prev_peer) gap.title = '上一条同源请求 · ' + r.prev_peer;
+
+  const prompt = element('span',integer(r.prompt_tokens));
+  prompt.title = '请求体大小 ' + size + '\n新建缓存 Token ' + integer(r.created_cache_tokens);
+  const effectiveOnly = r.prefill_tps == null && r.effective_prefill_tps != null;
+  const prefill = element('span',effectiveOnly ? '有效 ' + tokenSpeed(r.effective_prefill_tps) : tokenSpeed(r.prefill_tps),
+    effectiveOnly ? 'muted' : '');
+  prefill.title = '真算 Prefill TPS ' + tokenSpeed(r.prefill_tps) + '\n有效读入 TPS ' + tokenSpeed(r.effective_prefill_tps);
+  const completion = element('span',integer(r.completion_tokens),'prefill-annotations');
+  if (r.reasoning_tokens > 0) completion.append(badge('思 ' + integer(r.reasoning_tokens),'','推理 Token'));
+  if (r.finish_reason) {
+    completion.append(badge(r.finish_reason === 'tool_calls' ? 'tools' : r.finish_reason,
+      r.finish_reason === 'length' ? 'warn' : '',r.finish_reason));
+  }
+  const decodeClass = r.decode_tps >= 25 ? 'good-text' : r.decode_tps != null && r.decode_tps < 15 ? 'warn-text' : '';
+  const decode = element('span',tokenSpeed(r.decode_tps),decodeClass);
+  decode.title = 'Decode 耗时 ' + elapsed(r.decode_seconds) + '\n出字 / Decode 秒 '
+    + integer(r.completion_tokens) + ' / ' + elapsed(r.decode_seconds);
+  const ttft = element('span',elapsed(r.ttft_seconds),r.ttft_seconds >= 10 ? 'warn-text' : '');
+  return row([time,peer,model,source,badge(...(prefillEligibility[r.affinity_eligibility] || ['—'])),routing,
+    badge(...(prefillKinds[r.kind] || ['—'])),gap,prompt,prefillCount(r.cached_tokens,r.cache_hit_rate),
+    integer(r.computed_tokens),prefill,completion,decode,tokenSpeed(r.e2e_tps),ttft,
+    elapsed(r.decode_seconds),elapsed(r.total_seconds)]);
+}
+function prefillRequestView() {
+  const {scope,prefillLimit,prefillFilter} = state;
+  const {key,dir} = state.prefillSort;
+  const requests = state.data.prefill_requests || [];
+  const scoped = scope === 'both' ? requests : requests.filter(r => isPeerKey(scope)
+    ? r.peer === peerName(scope) : String(r.machine) === machineOf(scope));
+  const recent = prefillLimit === 'all' ? scoped : scoped.slice(0,Number(prefillLimit));
+  const search = $('prefill-search').value.trim().toLowerCase();
+  const visible = recent.filter(r => matchesPrefillFilter(r,prefillFilter) && (!search
+    || prefillSearchFields.some(field => r[field] != null && String(r[field]).toLowerCase().includes(search))));
+  visible.sort((a,b) => {
+    const left = a[key], right = b[key];
+    if (left == null || right == null) return Number(left == null) - Number(right == null);
+    const order = typeof left === 'number' ? left - right : naturalOrder.compare(left,right);
+    return dir === 'asc' ? order : -order;
+  });
+  return {requests,scoped,recent,visible};
+}
+function median(values) {
+  if (!values.length) return null;
+  values.sort((a,b) => a - b);
+  const mid = Math.floor(values.length / 2);
+  return values.length % 2 ? values[mid] : (values[mid - 1] + values[mid]) / 2;
+}
+function renderPrefillSummary(visible) {
+  const count = filter => visible.filter(r => matchesPrefillFilter(r,filter)).length;
+  const eligible = count('eligible');
+  const summary = $('prefill-req-summary');
+  summary.hidden = visible.length === 0;
+  if (!visible.length) return;
+  const values = key => visible.map(r => r[key]).filter(Number.isFinite);
+  const sum = numbers => numbers.reduce((a,b) => a + b,0);
+  const decode = values('decode_tps');
+  const prompt = sum(values('prompt_tokens'));
+  const items = [
+    'Decode TPS P50 ' + tokenSpeed(median(decode)) + ' / 均值 ' + tokenSpeed(decode.length ? sum(decode) / decode.length : null),
+    '端到端 TPS P50 ' + tokenSpeed(median(values('e2e_tps'))),
+    '真算 Prefill 速度 P50 ' + tokenSpeed(median(values('prefill_tps'))),
+    'TTFT P50 ' + elapsed(median(values('ttft_seconds'))) + ' / 总耗时 P50 ' + elapsed(median(values('total_seconds'))),
+    '视图总缓存命中率 ' + pct(prompt > 0 ? sum(values('cached_tokens')) / prompt : null),
+    '可前缀亲和 ' + integer(eligible) + ' 条 (' + pct(eligible / visible.length)
+      + ') · 亲和免算 ' + integer(count('affinity_no_prefill')) + ' · 同源重算 '
+      + integer(count('same_source_reprefill')) + ' · 首次冷算 ' + integer(count('cold_new_prefill'))
+  ];
+  summary.replaceChildren(...items.map(text => element('span',text)));
+}
+
+function renderPrefillRequests() {
+  if (!state.data) return;
+  const {scope,prefillSort} = state;
+  const {requests,scoped,recent,visible} = prefillRequestView();
+  const capped = state.data.prefill_requests_capped === true;
+  const scopeLabel = scope === 'both' ? '全池' : titleOf(scope);
+  const windowTotal = scope === 'both' ? state.data.prefill_requests_total ?? total(scope).prefill?.samples
+    : total(scope).prefill?.samples;
+  const statusSuffix = capped ? ' · ' + scopeLabel + '（窗口抓包超限，已直读最新抽样）'
+    : '（' + scopeLabel + ' · 窗口共 ' + integer(windowTotal ?? 0) + ' 条有效样本）';
+  $('prefill-req-status').textContent = '显示 ' + integer(visible.length) + ' / ' + integer(scoped.length)
+    + ' 条' + statusSuffix;
+  $('prefill-export-csv').disabled = visible.length === 0;
+  renderPrefillSummary(visible);
+
+  const rows = visible.map(prefillRequestRow);
+  if (!rows.length) {
+    const skipped = (state.data.notes || []).find(note => note.startsWith('抓包元数据超过'));
+    let message = '本范围在查询窗口内没有有效 Prefill 抓包样本。';
+    if (capped) message = '最新抽样中无匹配请求，请放宽筛选条件或缩短窗口。';
+    else if (recent.length) message = '当前筛选条件下没有匹配的请求。';
+    else if (skipped) message = skipped;
+    else if (!Array.isArray(state.data.prefill_requests)) message = '采集器未返回逐请求明细。';
+    else if (windowTotal > 0 && requests.length) {
+      message = '本范围的样本未出现在全池返回的最新 ' + integer(requests.length) + ' 条中。';
+    }
+    const cell = element('td',message,'muted prefill-empty');
+    cell.colSpan = prefillRequestColumns.length;
+    rows.push(element('tr',cell));
+  }
+  const tableEl = $('prefill-req-table');
+  if (!tableEl.tHead) {
+    const headers = prefillRequestColumns.map(([key,label]) => {
+      const button = element('button',label);
+      button.type = 'button';
+      button.dataset.sort = key;
+      const arrow = element('span',null,'sort-arrow');
+      arrow.setAttribute('aria-hidden','true');
+      button.append(arrow);
+      return button;
+    });
+    tableEl.createTHead().append(row(headers,'th'));
+    tableEl.createTBody();
+  }
+  const descending = prefillSort.dir === 'desc';
+  for (const header of tableEl.tHead.rows[0].cells) {
+    const button = header.firstElementChild;
+    const active = button.dataset.sort === prefillSort.key;
+    if (active) header.setAttribute('aria-sort',descending ? 'descending' : 'ascending');
+    else header.removeAttribute('aria-sort');
+    button.lastElementChild.textContent = active ? (descending ? '↓' : '↑') : '';
+  }
+  tableEl.tBodies[0].replaceChildren(...rows);
+  tableEl.parentElement.scrollTop = 0;
+}
+function prefillCsvCell(value) {
+  if (value == null) return '';
+  if (typeof value !== 'string') return String(value);
+  // Keep capture metadata from being interpreted as formulas by spreadsheet apps.
+  const safe = /^[\t\r\n]|^\s*[=+\-@]/.test(value) ? "'" + value : value;
+  return '"' + safe.replace(/"/g,'""') + '"';
+}
+function exportPrefillCsv() {
+  if (!state.data) return;
+  const {visible} = prefillRequestView();
+  if (!visible.length) return;
+  const lines = [prefillCsvFields.join(','),...visible.map(r => prefillCsvFields.map(key => prefillCsvCell(r[key])).join(','))];
+  const url = URL.createObjectURL(new Blob(['\uFEFF',lines.join('\r\n'),'\r\n'],{type:'text/csv;charset=utf-8'}));
+  const link = element('a');
+  link.href = url;
+  link.download = 'fusion-requests-' + state.data.range.start.slice(0,10) + '-' + visible.length + '.csv';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+}
+function renderMoa() {
+  const m = state.data.moa || {};
+  table('moa-table', ['角色','会诊数','成功数','length 截断','耗时 P50','耗时 P90','耗时 Max','读入 token','命中 token','缓存命中'],
+    ['d12_memo',...state.expertNames].map(key => {
+      const x = m[key] || {};
+      return row([key === 'd12_memo' ? 'D12_memo' : key,integer(x.count),integer(x.ok_count),alertValue(x.length_trunc_count),
+        elapsed(x.elapsed?.p50),elapsed(x.elapsed?.p90),elapsed(x.elapsed?.max),
+        integer(x.prompt_tokens),integer(x.cached_tokens),pct(x.cache_hit_rate)]);
+    }));
+  $('moa-probes').textContent = '已单列 D12 探针 ' + integer(m.probe_count ?? m.d12_memo?.probe_count) + ' 条';
+}
+function renderDetails() {
+  const limit = 50, rows = state.data.buckets || [], pages = Math.max(1, Math.ceil(rows.length / limit));
+  $('detail-zone').textContent = ZONES[state.offset] + ' · ' + titleOf(state.scope);
+  table('detail-table',['分桶起点','时长','RPM','200 RPM',...columns], rows.slice(state.page * limit, (state.page + 1) * limit).map(b => {
+    const x = historyRow(b,state.scope);
+    return row([byZone(Date.parse(b.t)), integer(b.secs) + ' s' + (b.partial ? ' *' : ''), exact(x.rpm),exact(x.rpm_200),...historicalColumns(x)]);
+  }));
+  $('page-number').textContent = (state.page + 1) + ' / ' + pages;
+  $('prev-page').disabled = state.page <= 0;
+  $('next-page').disabled = state.page + 1 >= pages;
+}
+function renderDiagnostics() {
+  const d = state.data;
+  const tally = values => Object.entries(values || {}).map(([k,v]) => k + ' ' + integer(v)).join(' · ') || '—';
+  const a = d.affinity_summary || {};
+  const pf = d.prefill_summary || {};
+  $('diagnostics').replaceChildren(
+    card('路由内部状态', tally(d.by_status)),
+    card('抓包对外状态', tally(d.external_status_contract?.by_status), '抓包样本 ' + integer(d.external_status_contract?.captures)),
+    card('路由亲和命中', pct(a.hit_rate), '新建 ' + integer(a.new) + ' · 保留 ' + integer(a.kept) + ' · 转移 ' + integer(a.moved)),
+    card('Prefill 汇总 · 样本数', integer(pf.samples), '需重算 ' + integer(pf.need_reprefill)
+      + ' · 同源间断 ' + integer(pf.same_source_gap_reprefill) + ' · 亲和免算 ' + integer(pf.affinity_no_prefill)
+      + ' · 缓存命中阈值 ' + (pf.hit_threshold == null ? '—' : pf.hit_threshold * 100 + '%'))
+  );
+  const events = d.router_events || [];
+  $('event-details').hidden = !events.length;
+  $('router-events').replaceChildren(...events.map(e => element('li',byZone(Date.parse(e.t)) + ' · ' + e.event + (e.note ? ' · ' + e.note : ''))));
+}
+function svgNode(tag, attrs = {}) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg',tag);
+  for (const [k,v] of Object.entries(attrs)) node.setAttribute(k,v);
+  return node;
+}
+function svgText(text, attrs) {
+  const node = svgNode('text',attrs);
+  node.textContent = text;
+  return node;
+}
+function machineColor(machine) {
+  if (MACHINE_COLORS.has(machine)) return MACHINE_COLORS.get(machine);
+  let hue = 0;
+  for (const character of machine) hue = (hue * 31 + character.codePointAt(0)) % 360;
+  return 'hsl(' + hue + ', var(--machine-saturation), var(--machine-lightness))';
+}
+function renderChart() {
+  const wrap = $('chart'), rows = state.data.buckets || [];
+  $('chart-zone').textContent = ZONES[state.offset];
+  wrap.replaceChildren();
+  $('legend').replaceChildren();
+  if (!rows.length) {
+    wrap.append(element('p','此窗口暂无数据','status'));
+    return;
+  }
+
+  const machines = state.machines.map(m => 'm' + m), [,measure] = METRICS[state.metric];
+  const indicesByMachine = new Map();
+  const series = ['both', ...(state.view === 'peers' ? state.peers.map(peerScope) : machines)].map(key => {
+    const machine = machineOf(key);
+    let dash = DASH_PATTERNS[0];
+    if (isPeerKey(key)) {
+      const idxInMachine = indicesByMachine.get(machine) || 0;
+      indicesByMachine.set(machine,idxInMachine + 1);
+      dash = DASH_PATTERNS[idxInMachine % DASH_PATTERNS.length];
+    }
+    return {
+      key, dash, values:rows.map(r => measure(historyRow(r,key))),
+      color:key === 'both' ? 'var(--series)' : machineColor(machine)
+    };
+  });
+  let max = 0, hasValues = false;
+  for (const line of series) {
+    for (const value of line.values) {
+      if (Number.isFinite(value)) {
+        hasValues = true;
+        max = Math.max(max,value);
+      }
+    }
+  }
+  if (!hasValues) {
+    wrap.append(element('p','此窗口没有该指标的样本','status'));
+    return;
+  }
+  const w = Math.max(260,wrap.clientWidth), h = w < 550 ? 218 : 268;
+  const left = 59, right = w - 16, top = 12, bottom = h - 27;
+  const high = max || 1;
+  const x = i => rows.length === 1 ? (left + right) / 2 : left + (right - left) * i / (rows.length - 1);
+  const y = value => bottom - (bottom - top) * value / high;
+  const svg = svgNode('svg',{viewBox:'0 0 ' + w + ' ' + h,role:'img',tabindex:'0','aria-label':'流量趋势，聚焦后按方向键查看每个分桶'});
+  for (let tick = 0; tick <= 4; tick++) {
+    const value = high * tick / 4, yy = y(value);
+    svg.append(svgNode('line',{x1:left,x2:right,y1:yy,y2:yy,class:'grid'}),
+      svgText(high >= 10000 ? compact.format(value) : exact(value),{x:left-7,y:yy+4,'text-anchor':'end'}));
+  }
+  const count = Math.min(rows.length, Math.max(2, Math.floor((right - left) / 144)));
+  const indices = count < 2 ? [0] : Array.from({length:count},(_,i) => Math.round((rows.length - 1) * i / (count - 1)));
+  let lastLabelEnd = -Infinity;
+  const lastLabelStart = right - 78;
+  indices.forEach((i,j) => {
+    const anchor = count === 1 ? 'middle' : j === 0 ? 'start' : j === count - 1 ? 'end' : 'middle';
+    const labelStart = x(i) - (anchor === 'start' ? 0 : anchor === 'middle' ? 39 : 78);
+    if (j > 0 && j < count - 1 && (labelStart < lastLabelEnd + 10 || labelStart + 88 > lastLabelStart)) return;
+    svg.append(svgText(byZone(Date.parse(rows[i].t)),{x:x(i),y:h-7,'text-anchor':anchor}));
+    lastLabelEnd = labelStart + 78;
+  });
+
+  const order = [...series].sort((a,b) => Number(a.key === state.scope) - Number(b.key === state.scope));
+  for (const line of order) {
+    const active = line.key === state.scope;
+    let path = '', ongoing = false;
+    line.values.forEach((value,i) => {
+      if (!Number.isFinite(value)) {
+        ongoing = false;
+        return;
+      }
+      const isolated = !ongoing && !Number.isFinite(line.values[i+1]);
+      if (isolated) svg.append(svgNode('circle',{cx:x(i),cy:y(value),r:active ? 3 : 2,fill:line.color}));
+      path += (ongoing ? 'L' : 'M') + x(i).toFixed(2) + ' ' + y(value).toFixed(2);
+      ongoing = true;
+    });
+    svg.append(svgNode('path',{d:path,class:'series',stroke:line.color,'stroke-width':active ? 2.6 : 1.45,
+      'stroke-dasharray':line.dash,opacity:active ? 1 : .75}));
+  }
+  const cross = svgNode('line',{y1:top,y2:bottom,class:'cross',visibility:'hidden'});
+  const tip = element('div',null,'tooltip');
+  tip.hidden = true;
+  svg.append(cross);
+  wrap.append(svg,tip);
+
+  let chosen = -1;
+  function highlight(i) {
+    chosen = i;
+    cross.setAttribute('x1',x(i));
+    cross.setAttribute('x2',x(i));
+    cross.setAttribute('visibility','visible');
+    const list = element('dl');
+    const contents = ['both',...machines];
+    if (isPeerKey(state.scope)) contents.push(state.scope);
+    for (const key of contents) {
+      list.append(element('dt',titleOf(key)),element('dd',exact(measure(historyRow(rows[i],key)))));
+    }
+    const instant = Date.parse(rows[i].t);
+    tip.replaceChildren(element('strong',timeframe(instant,state.offset,true)),
+      element('div',ZONES[state.offset] + ' · ' + METRICS[state.metric][0]),list);
+    tip.hidden = false;
+    const tipLeft = x(i) + 10 + tip.offsetWidth < w ? x(i) + 10 : x(i) - 10 - tip.offsetWidth;
+    tip.style.left = Math.max(0,tipLeft) + 'px';
+    tip.style.top = '8px';
+  }
+  function dismiss() {
+    chosen = -1;
+    cross.setAttribute('visibility','hidden');
+    tip.hidden = true;
+  }
+  svg.addEventListener('pointermove',e => {
+    const mouse = (e.clientX - svg.getBoundingClientRect().left) / svg.clientWidth * w;
+    const i = Math.min(rows.length - 1, Math.max(0, Math.round((mouse - left) / (right - left) * (rows.length - 1))));
+    if (i !== chosen) highlight(i);
+  });
+  svg.addEventListener('pointerleave',dismiss);
+  svg.addEventListener('blur',dismiss);
+  svg.addEventListener('keydown',e => {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const next = chosen < 0 ? 0 : chosen + (e.key === 'ArrowLeft' ? -1 : 1);
+    highlight(Math.min(rows.length - 1,Math.max(0,next)));
+  });
+
+  $('legend').replaceChildren(...series.map(line => {
+    const key = element('span');
+    const swatch = svgNode('svg',{width:16,height:8,'aria-hidden':'true'});
+    swatch.append(svgNode('line',{x1:0,x2:16,y1:4,y2:4,stroke:line.color,'stroke-width':2,
+      'stroke-dasharray':line.dash,'stroke-linecap':'round'}));
+    key.append(swatch,element('span',titleOf(line.key)));
+    return key;
+  }));
+}
+function render() {
+  if (!state.data) return;
+  renderKpis(total(state.scope));
+  renderComparison();
+  renderPrefillRequests();
+  renderMoa();
+  renderDetails();
+  renderDiagnostics();
+  renderChart();
+}
+async function query() {
+  const start = fromInput($('from')), end = fromInput($('to'));
+  if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) {
+    status('query-status','请输入有效的起止时间，结束须晚于起始。',true);
+    return;
+  }
+  state.query?.abort();
+  const controller = new AbortController();
+  state.query = controller;
+  $('export').disabled = true;
+  status('query-status','正在查询…');
+  try {
+    const params = new URLSearchParams({from:new Date(start).toISOString(),to:new Date(end).toISOString(),bucket:$('bucket').value});
+    const data = await api('/api/q?' + params,controller.signal);
+    if (state.query !== controller) return;
+    state.data = data;
+    state.page = 0;
+    syncClock(data.server_now,data.mode);
+    syncTopology(data,'query');
+    const notes = data.notes || [];
+    $('notes').replaceChildren(...notes.map(n => element('li',n)));
+    $('notes').hidden = !notes.length;
+    $('results').hidden = false;
+    $('export').disabled = false;
+    status('query-status','查询完成 · ' + integer(data.buckets?.length) + ' 个分桶');
+    render();
+  } catch (err) {
+    if (state.query !== controller) return;
+    status('query-status','查询失败 · ' + err.message + (state.data ? ' · 下方为上次结果' : ''),true);
+    $('export').disabled = !state.data;
+  }
+}
+
+buttonGroup('machines',[['both','全部合计']],'scope');
+buttonGroup('metrics',Object.entries(METRICS).map(([k,[label]]) => [k,label]),'metric');
+pressed('machines','scope','both');
+pressed('peers','scope','both');
+pressed('metrics','metric',state.metric);
+pressed('presets','min',state.windowPreset);
+function chooseScope(scope) {
+  state.scope = scope;
+  state.page = 0;
+  state.view = isPeerKey(scope) ? 'peers' : 'machines';
+  pressed('machines','scope',scope);
+  pressed('peers','scope',scope);
+  pressed('comparison','view',state.view);
+  render();
+}
+onChoice('machines','scope',chooseScope);
+onChoice('peers','scope',chooseScope);
+onChoice('metrics','metric',metric => {
+  state.metric = metric;
+  pressed('metrics','metric',metric);
+  if (state.data) renderChart();
+});
+onChoice('comparison','view',view => {
+  state.view = view;
+  pressed('comparison','view',view);
+  renderComparison();
+  renderChart();
+});
+onChoice('prefill-limit','limit',limit => {
+  state.prefillLimit = limit;
+  pressed('prefill-limit','limit',limit);
+  renderPrefillRequests();
+});
+onChoice('prefill-filter','filter',filter => {
+  state.prefillFilter = filter;
+  pressed('prefill-filter','filter',filter);
+  renderPrefillRequests();
+});
+onChoice('prefill-req-table','sort',key => {
+  const current = state.prefillSort;
+  state.prefillSort = {key,dir:current.key === key && current.dir === 'desc' ? 'asc' : 'desc'};
+  renderPrefillRequests();
+});
+$('prefill-search').addEventListener('input',renderPrefillRequests);
+$('prefill-export-csv').addEventListener('click',exportPrefillCsv);
+onChoice('presets','min',preset => {
+  state.windowPreset = preset;
+  pressed('presets','min',preset);
+  sampleWindow(preset);
+  query();
+});
+for (const id of ['from','to']) $(id).addEventListener('input',() => {
+  state.windowPreset = '';
+  pressed('presets','min','');
+});
+$('tz').addEventListener('change',() => {
+  const fields = [$('from'),$('to')];
+  const times = fields.map(f => fromInput(f));
+  state.offset = Number($('tz').value);
+  if (state.windowPreset === 'today') {
+    sampleWindow('today');
+    query();
+  } else {
+    fields.forEach((f,i) => { if (Number.isFinite(times[i])) f.value = dateInput(times[i]); });
+    render();
+  }
+  if (state.live && !$('live-status').classList.contains('bad')) renderLiveStatus(state.live);
+});
+$('bucket').addEventListener('change',query);
+$('query').addEventListener('click',query);
+$('refresh-live').addEventListener('click',refreshLive);
+$('live-toggle').addEventListener('click',() => {
+  if (state.liveTimer) {
+    clearInterval(state.liveTimer);
+    state.liveTimer = null;
+  } else {
+    refreshLive();
+    state.liveTimer = setInterval(refreshLive,10000);
+  }
+  $('live-toggle').setAttribute('aria-pressed',String(Boolean(state.liveTimer)));
+  $('live-toggle').textContent = state.liveTimer ? '实时监控 10s' : '实时监控 关';
+});
+$('theme').addEventListener('click',() => {
+  const root = document.documentElement;
+  const current = root.dataset.theme || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light');
+  root.dataset.theme = current === 'dark' ? 'light' : 'dark';
+});
+$('prev-page').addEventListener('click',() => { state.page--; renderDetails(); });
+$('next-page').addEventListener('click',() => { state.page++; renderDetails(); });
+$('export').addEventListener('click',() => {
+  if (!state.data) return;
+  const url = URL.createObjectURL(new Blob([JSON.stringify(state.data,null,2)],{type:'application/json'}));
+  const a = element('a');
+  a.href = url;
+  a.download = 'fusion-dashboard-' + state.data.range.start.slice(0,10) + '.json';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url),1000);
+});
+let chartWidth = 0;
+new ResizeObserver(([entry]) => {
+  const width = entry.contentRect.width;
+  if (width && width !== chartWidth) {
+    chartWidth = width;
+    if (state.data) renderChart();
+  }
+}).observe($('chart'));
+
+api('/api/meta').then(meta => syncClock(meta.server_now,meta.mode)).catch(() => {});
+setInterval(showClocks,1000);
+state.liveTimer = setInterval(refreshLive,10000);
+sampleWindow(state.windowPreset);
+refreshLive();
+query();
+</script>
+</body>
+</html>

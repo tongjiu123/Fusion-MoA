@@ -1,0 +1,102 @@
+{
+  "schema_version": "fusion_unified_context.v1",
+  "overflow_context": {
+    "enabled": true,
+    "switch_file": "./OVER1M-RESCUE",
+    "native_context_limit": 1048576,
+    "target_subcall_tokens": 850000,
+    "default_mode": "auto"
+  },
+  "moa_hooks": {
+    "enable_map_readers": true,
+    "enable_planner_unstick": true,
+    "enable_conflict_arbitration": true,
+    "enable_funnel_panel": true
+  },
+  "roles": {
+    "primary_writer": [
+      {
+        "endpoint_id": "foreground-pool-15",
+        "base_url": "https://primary.example.invalid/v1",
+        "model": "Qwen4-35B-A3B",
+        "max_context_tokens": 1048576,
+        "traffic_class": "foreground",
+        "allow_reader_fallback": false
+      }
+    ],
+    "long_reader": [
+      {
+        "endpoint_id": "D16",
+        "base_url": "https://reader.example.invalid/v1",
+        "model": "Qwen4-35B-A3B",
+        "max_context_tokens": 1048576,
+        "probe_kind": "prometheus_vllm",
+        "probe_url": "https://reader.example.invalid/metrics",
+        "strip_gateway_metadata": true,
+        "priority": 1
+      },
+      {
+        "endpoint_id": "heavy-only-pool-5",
+        "base_url": "https://heavy.example.invalid/v1",
+        "model": "Qwen4-35B-A3B",
+        "max_context_tokens": 1048576,
+        "probe_kind": "gateway_health",
+        "probe_url": "https://heavy.example.invalid/health",
+        "green_only": true,
+        "idle_only": true,
+        "priority": 2
+      }
+    ],
+    "planner": [
+      {
+        "endpoint_id": "D9",
+        "base_url": "https://reasoner.example.invalid/v1",
+        "model": "replace-with-reasoner",
+        "max_context_tokens": 98304,
+        "probe_kind": "prometheus_vllm",
+        "probe_url": "https://reasoner.example.invalid/metrics",
+        "idle_only": true,
+        "strip_gateway_metadata": true,
+        "timeout_seconds": 15
+      }
+    ],
+    "critic": [
+      {
+        "endpoint_id": "D9",
+        "base_url": "https://reasoner.example.invalid/v1",
+        "model": "replace-with-reasoner",
+        "max_context_tokens": 98304,
+        "probe_kind": "prometheus_vllm",
+        "probe_url": "https://reasoner.example.invalid/metrics",
+        "idle_only": true,
+        "strip_gateway_metadata": true,
+        "timeout_seconds": 20
+      }
+    ],
+    "auditor": [
+      {
+        "endpoint_id": "D13",
+        "base_url": "https://auditor.example.invalid/v1",
+        "model": "replace-with-auditor",
+        "max_context_tokens": 122880,
+        "probe_kind": "prometheus_vllm",
+        "probe_url": "https://auditor.example.invalid/metrics",
+        "idle_only": true,
+        "strip_gateway_metadata": true,
+        "timeout_seconds": 20
+      }
+    ],
+    "synthesizer": [
+      {
+        "endpoint_id": "D16",
+        "base_url": "https://reader.example.invalid/v1",
+        "model": "Qwen4-35B-A3B",
+        "max_context_tokens": 1048576,
+        "probe_kind": "prometheus_vllm",
+        "probe_url": "https://reader.example.invalid/metrics",
+        "strip_gateway_metadata": true,
+        "priority": 1
+      }
+    ]
+  }
+}

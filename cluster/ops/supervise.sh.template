@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Linux/Bash 4+. Run once on the router host, foreground under systemd.
+# Engines, gateway, bridge, shims and the separately limited sidecar have their own lifecycle.
+set -euo pipefail
+umask 077
+ulimit -n 65535 2>/dev/null || true
+export FUSION_DEPLOY_DIR=${FUSION_DEPLOY_DIR:-/opt/fusion-moa}
+D=$FUSION_DEPLOY_DIR
+export FUSION_ROUTER_CONFIG=${FUSION_ROUTER_CONFIG:-$D/backup_router.json}
+export FUSION_PYTHON=${FUSION_PYTHON:-python3}
+cd "$D"
+exec 8>.fusion-supervise.lock 9>.fusion-ops.lock
+flock -n 8 || exit 75
+port=$("$FUSION_PYTHON" -c 'import json,sys
+with open(sys.argv[1]) as f:
+    print(int(json.load(f).get("listen","127.0.0.1:18043").rsplit(":",1)[1]))' "$FUSION_ROUTER_CONFIG")
+declare -A HIST BLOCKED
+prober_pid=
+MAX=5
+WINDOW=3600
+stamp() { date -u +%FT%TZ; }
+
+# 0 if another restart of $1 is allowed in the current hour
+allow() {
+  local name=$1 now kept="" t n=0
+  now=$(date +%s)
+  for t in ${HIST[$name]:-}; do
+    if [ $((now - t)) -lt "$WINDOW" ]; then kept="$kept $t"; n=$((n + 1)); fi
+  done
+  HIST[$name]=$kept
+  if [ "$n" -ge "$MAX" ]; then
+    [ -z "${BLOCKED[$name]:-}" ] && echo "$(stamp) $name down; $MAX restarts in the last hour, waiting"
+    BLOCKED[$name]=1
+    return 1
+  fi
+  HIST[$name]="$kept $now"
+  BLOCKED[$name]=""
+  return 0
+}
+
+ensure_process() {
+  local name=$1 log=$2 pattern=$3
+  shift 3
+  [ ! -e "$D/PAUSE-$name" ] || return 0
+  if [ "$name" = router ]; then
+    # Old workers may be draining long after they gave up the listen socket.
+    local listeners
+    listeners=$(ss -lntH "( sport = :$port )") || return 1
+    [ -z "$listeners" ] || return 0
+  elif pgrep -u "$UID" -f "$pattern" > /dev/null; then
+    return 0
+  fi
+  allow "$name" || return 0
+  echo "$(stamp) starting $name"
+  "$@" >> "$D/$log" 2>&1 < /dev/null 8>&- 9>&- &
+  if [ "$name" = prober ]; then prober_pid=$!; fi
+}
+
+while true; do
+  # Do not race a manual drain or a SO_REUSEPORT handoff.
+  if flock -n 9; then
+    ensure_process router backup-router.log '' env MALLOC_ARENA_MAX=4 \
+      "$FUSION_PYTHON" -u cluster/router/backup_router.py --config "$FUSION_ROUTER_CONFIG"
+    flock -u 9
+  fi
+  if [ -f "$D/RELOAD-prober" ]; then
+    rm -- "$D/RELOAD-prober"
+    if [[ -n $prober_pid ]] && pgrep -P "$$" -f '[r]emote_engine_prober\.py( |$)' | grep -Fxq "$prober_pid"; then
+      echo "$(stamp) refreshing prober configuration"
+      kill -TERM "$prober_pid" 2>/dev/null || true
+      wait "$prober_pid" || true
+      prober_pid=
+    else
+      echo "$(stamp) no watchdog-owned prober to refresh"
+    fi
+  fi
+  ensure_process prober prober.log '[r]emote_engine_prober\.py( |$)' \
+    "$FUSION_PYTHON" -u cluster/router/remote_engine_prober.py
+  if [ "${FUSION_DASHBOARD:-0}" = 1 ]; then
+    ensure_process dashboard dashboard.log '[d]ashboard/server\.js( |$)' node cluster/ops/dashboard/server.js
+  fi
+  if [ "${FUSION_PORTAL:-0}" = 1 ]; then
+    ensure_process portal portal.log '[f]usion_portal\.py( |$)' \
+      "$FUSION_PYTHON" -u cluster/ops/portal/fusion_portal.py --api-keys "$D/.portal-api-keys"
+  fi
+  sleep 20
+done

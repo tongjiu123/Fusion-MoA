@@ -1,0 +1,210 @@
+{
+  "listen": "127.0.0.1:18043",
+  "api_keys": [
+    "REPLACE_WITH_YOUR_API_KEY"
+  ],
+  "primary_timeout_seconds": 600,
+  "capture_dir": null,
+  "fusion": {
+    "openai_base": "http://127.0.0.1:19036/v1",
+    "anthropic_base": "http://127.0.0.1:19037/v1",
+    "model": "fusion-moa-v0948-general",
+    "timeout_seconds": 7200,
+    "extra_body": {},
+    "moa_mode": "auto",
+    "over1m_scavenger": {
+      "name": "d16",
+      "openai_base": "http://127.0.0.1:19392/v1",
+      "metrics_url": "http://127.0.0.1:19392/metrics",
+      "model": "qwen4-35b-a3b-w8a8-mm-1m"
+    },
+    "peers": [
+      {
+        "name": "node1-a",
+        "openai_base": "http://127.0.0.1:19036/v1",
+        "anthropic_base": "http://127.0.0.1:19037/v1",
+        "drain_file": "/opt/fusion-moa/DRAIN-node1-a",
+        "load_url": "http://127.0.0.1:19036/health",
+        "metrics_url": "http://127.0.0.1:19390/metrics",
+        "anthropic_model": "fusion-peer-node1-a"
+      },
+      {
+        "name": "node1-b",
+        "openai_base": "http://127.0.0.1:19126/v1",
+        "anthropic_base": "http://127.0.0.1:19037/v1",
+        "drain_file": "/opt/fusion-moa/DRAIN-node1-b",
+        "load_url": "http://127.0.0.1:19126/health",
+        "metrics_url": "http://127.0.0.1:19400/metrics",
+        "anthropic_model": "fusion-peer-node1-b"
+      },
+      {
+        "name": "node2-a",
+        "openai_base": "http://127.0.0.1:19046/v1",
+        "anthropic_base": "http://127.0.0.1:19037/v1",
+        "drain_file": "/opt/fusion-moa/DRAIN-node2-a",
+        "load_url": "http://127.0.0.1:19046/health",
+        "metrics_url": "http://198.51.100.12:19390/metrics",
+        "anthropic_model": "fusion-peer-node2-a"
+      },
+      {
+        "name": "node2-b",
+        "openai_base": "http://127.0.0.1:19056/v1",
+        "anthropic_base": "http://127.0.0.1:19037/v1",
+        "drain_file": "/opt/fusion-moa/DRAIN-node2-b",
+        "load_url": "http://127.0.0.1:19056/health",
+        "metrics_url": "http://198.51.100.12:19400/metrics",
+        "anthropic_model": "fusion-peer-node2-b"
+      }
+    ],
+    "heavy_lane_peers": [
+      "node1-b",
+      "node2-b"
+    ]
+  },
+  "models": {
+    "kimi-k3.1-pro": {
+      "family": "kimi",
+      "aliases": [
+        "kimi-k3.1-pro-highspeed",
+        "kimi-k3.1",
+        "kimi-k3[1m]",
+        "moonshotai/kimi-k3.1-pro",
+        "k3.1",
+        "kimi-latest"
+      ],
+      "primary": {}
+    },
+    "kimi-k3": {
+      "family": "kimi",
+      "aliases": [
+        "moonshotai/kimi-k3",
+        "k3"
+      ],
+      "primary": {}
+    },
+    "glm-5.3": {
+      "family": "glm",
+      "aliases": [
+        "glm-5.3-flash",
+        "glm-5.3-flashx",
+        "glm-5.3-flashx-legal",
+        "glm-5.3-prime",
+        "z-ai/glm-5.3",
+        "glm-5.2",
+        "glm5.3",
+        "glm-latest",
+        "glm-flash-latest"
+      ],
+      "primary": {}
+    },
+    "deepseek-flash": {
+      "family": "deepseek",
+      "aliases": [
+        "deepseek-v4.1-flash",
+        "deepseek-v4.1-flash-1017",
+        "deepseek-flash-1017",
+        "deepseek-v4-flash",
+        "deepseek-v4-flash-0731",
+        "deepseek-v4-flash-vision-exp",
+        "deepseek/deepseek-v4.1-flash",
+        "deepseek-v4.1",
+        "dsv4.1-flash",
+        "deepseek-flash-latest"
+      ],
+      "primary": {}
+    },
+    "qwen4-35b-a3b": {
+      "family": "qwen",
+      "aliases": [
+        "qwen/qwen4-35b-a3b",
+        "qwen4-35b-a3b-instruct",
+        "qwen4-35b-a3b-thinking",
+        "qwen4-35b-a3b-exp",
+        "qwen4-35b-a3b-preview",
+        "qwen4-35b-a3b-flash",
+        "qwen4-35b-a3b-pro",
+        "qwen4-35b-a3b-1m",
+        "qwen4-35b-a3b-fp8",
+        "qwen4-35b-a3b-bf16",
+        "qwen4-35b-a3b-w8a8",
+        "qwen4-35b-a3b-w8a8-mm-1m",
+        "qwen4-35b-a3b-latest",
+        "qwen4-35b",
+        "qwen-4-35b-a3b",
+        "qwen-4-35b",
+        "qwen4.0-35b-a3b",
+        "qwen-4.0-35b-a3b",
+        "qwen4_35b_a3b",
+        "qwen4_35b",
+        "qwen4-35ba3b",
+        "qwen435ba3b",
+        "qwen4-35b-3b",
+        "qwen4-35b-moe",
+        "qwen4-a3b",
+        "qwen4-flash",
+        "qwen4-latest",
+        "qwen4",
+        "qwen-4"
+      ],
+      "primary": {}
+    },
+    "kimi-k3.2-flash": {
+      "family": "kimi",
+      "aliases": [
+        "moonshotai/kimi-k3.2-flash",
+        "moonshot/kimi-k3.2-flash",
+        "kimi/kimi-k3.2-flash",
+        "kimi-k3.2-flash-preview",
+        "kimi-k3.2-flash-exp",
+        "kimi-k3.2-flash-thinking",
+        "kimi-k3.2-flash-instruct",
+        "kimi-k3.2-flash-highspeed",
+        "kimi-k3.2-flash-turbo",
+        "kimi-k3.2-flash-1m",
+        "kimi-k3.2-flash-latest",
+        "kimi-k3.2",
+        "moonshotai/kimi-k3.2",
+        "kimi-k3.2-preview",
+        "kimi-k3.2-latest",
+        "k3.2-flash",
+        "k3.2",
+        "k32-flash",
+        "kimi-k32-flash",
+        "kimi-k3-2-flash",
+        "k3-2-flash",
+        "kimi-flash",
+        "kimi-flash-latest"
+      ],
+      "primary": {}
+    },
+    "minimax-m4": {
+      "family": "minimax",
+      "aliases": [
+        "minimax/minimax-m4",
+        "minimaxi/minimax-m4",
+        "minimax-m4-highspeed",
+        "minimax-m4-fast",
+        "minimax-m4-flash",
+        "minimax-m4-pro",
+        "minimax-m4-plus",
+        "minimax-m4-lite",
+        "minimax-m4-lightning",
+        "minimax-m4-turbo",
+        "minimax-m4-thinking",
+        "minimax-m4-instruct",
+        "minimax-m4-preview",
+        "minimax-m4-exp",
+        "minimax-m4-chat",
+        "minimax-m4-latest",
+        "minimax-m4-1m",
+        "minimax-m4-256k",
+        "minimax-m4.0",
+        "minimax-m4.0-highspeed",
+        "minimaxm4",
+        "minimax-latest"
+      ],
+      "primary": {}
+    }
+  },
+  "thinking_policy_file": "/opt/fusion-moa/THINKING-POLICY"
+}

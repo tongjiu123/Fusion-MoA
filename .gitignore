@@ -21,3 +21,24 @@ benchmarks/terminal_bench_2_1/*
 !benchmarks/terminal_bench_2_1/README.md
 versions/v0.9.4.8/SOURCE_MANIFEST.json
 
+.omx/
+
+# Local cluster configuration, credentials and process state
+backup_router.local.json
+backup_router.json
+*.bak
+*.pre-*
+.api-key
+.shim-upstream-key
+.portal-api-keys
+router.env
+over1m.env
+/THINKING-POLICY
+/OVER1M-RESCUE
+/DRAIN-*
+/MAINTENANCE-*
+/PAUSE-*
+/RELOAD-prober
+/.fusion-*.lock
+/.dashboard-cache/
+captures/

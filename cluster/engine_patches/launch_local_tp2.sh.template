@@ -1,0 +1,122 @@
+#!/bin/bash
+# Optional C550 TP=2 / MTP-3. Check GPU/NUMA placement and drain the
+# selected slots first. Relaunching replaces their existing containers.
+set -euo pipefail
+
+SELF="${1:?Pass node1 or node2 and optionally a, b or all}"
+MODE="${2:-all}"
+case "${SELF}" in
+  node1)
+    GPUS_A="4,5"; NUMA_A="1"; CPUS_A="40-59,120-139"
+    GPUS_B="6,7"; NUMA_B="1"; CPUS_B="60-79,140-159"
+    ;;
+  node2)
+    GPUS_A="0,1"; NUMA_A="0"; CPUS_A="0-19,80-99"
+    GPUS_B="4,5"; NUMA_B="1"; CPUS_B="40-59,120-139"
+    ;;
+  *) echo "Expected node1 or node2" >&2; exit 1 ;;
+esac
+
+IMG="${ENGINE_IMAGE:?Set ENGINE_IMAGE to a compatible FlagOS vLLM 0.32 image}"
+BASE="${ENGINE_BASE:-/opt/fusion-engine}"
+MODEL_DIR="model"
+CFG_OVERLAY="${BASE}/config_qwen4_exp.template.json"
+SERVED_MODEL="qwen4-35b-a3b-w8a8-mm-1m"
+BIND_HOST="${BIND_HOST:-127.0.0.1}"
+FAST_KV_OFFLOAD_GB="${FAST_KV_OFFLOAD_GB:-0}"
+HEAVY_KV_OFFLOAD_GB="${HEAVY_KV_OFFLOAD_GB:-160}"
+MAX_BATCHED_TOKENS="${MAX_BATCHED_TOKENS:-8192}"
+
+[[ "$BIND_HOST" =~ ^[a-zA-Z0-9.:-]+$ ]] || { echo "Invalid host" >&2; exit 1; }
+for size in "$FAST_KV_OFFLOAD_GB" "$HEAVY_KV_OFFLOAD_GB"; do
+  [[ "$size" =~ ^(0|[1-9][0-9]*)$ ]] || { echo "Invalid KV offload size" >&2; exit 1; }
+done
+if [[ "$BIND_HOST" != 127.0.0.1 && -z "${VLLM_API_KEY:-}" ]]; then
+  echo "Set VLLM_API_KEY for non-loopback deployment" >&2
+  exit 1
+fi
+
+mkdir -p "${BASE}/logs"
+
+launch_one() {
+  local slot="$1"
+  local name="fusion-d12-${SELF}-qwen4-${slot}"
+  local gpus="$2"
+  local port="$3"
+  local numa_node="$4"
+  local cpus="$5"
+  local kv_gb="$6"
+
+  local kv_args=""
+  if [[ "${kv_gb}" -gt 0 ]]; then
+    kv_args="--kv-offloading-size ${kv_gb} --kv-offloading-backend native"
+  fi
+
+  docker stop -t 20 "${name}" 2>/dev/null || true
+  for _ in $(seq 1 30); do
+    docker rm -f "${name}" 2>/dev/null || true
+    docker inspect "${name}" >/dev/null 2>&1 || break
+    sleep 1
+  done
+
+  docker run -d --name "${name}" --restart no \
+    --network host --ipc=host --ulimit memlock=-1 \
+    --device=/dev/dri --device=/dev/mxcd --group-add video --security-opt seccomp=unconfined \
+    -e "CUDA_VISIBLE_DEVICES=${gpus}" -e "MACA_VISIBLE_DEVICES=${gpus}" \
+    -e "MAX_BATCHED_TOKENS=${MAX_BATCHED_TOKENS}" \
+    -e VLLM_PLUGINS=fl -e VLLM_USE_V2_MODEL_RUNNER=1 -e VLLM_WORKER_MULTIPROC_METHOD=spawn \
+    -e PYTHONDONTWRITEBYTECODE=1 \
+    -e VLLM_API_KEY \
+    -e "VLLM_FL_QSA_SPLITK_PREFILL_BN=${VLLM_FL_QSA_SPLITK_PREFILL_BN:-16}" \
+    -e "VLLM_FL_QSA_SPLITK_PREFILL_WARPS=${VLLM_FL_QSA_SPLITK_PREFILL_WARPS:-2}" \
+    -e "VLLM_FL_QSA_DECODE_TILEMAX=${VLLM_FL_QSA_DECODE_TILEMAX:-auto}" \
+    -e "VLLM_FL_QSA_PREFILL_UNION=${VLLM_FL_QSA_PREFILL_UNION:-off}" \
+    -e "VLLM_FL_QSA_PREFILL_TILEMAX=${VLLM_FL_QSA_PREFILL_TILEMAX:-auto}" \
+    -e VLLM_FL_QSA_PREFILL_TILEMAX_DTYPE=fp32 \
+    -e VLLM_FL_QSA_PREFILL_TILEMAX_V2_MIN_COLS=131072 \
+    -e VLLM_FL_QSA_PREFILL_RESCORE_TILES_PER_CTA=32 \
+    -e VLLM_FL_QSA_PREFILL_RESCORE_WARPS=4 \
+    -e VLLM_FL_FLAGOS_BLACKLIST_APPEND=clone,linear,mm,mul,addmm,index,index_put_,index_select,true_divide,div,div_,true_divide_,topk,copy_,argmax,max.dim,full,full_like \
+    -e VLLM_EXECUTE_MODEL_TIMEOUT_SECONDS=180 \
+    -e TORCH_NCCL_ASYNC_ERROR_HANDLING=1 \
+    -e TORCH_NCCL_DUMP_ON_TIMEOUT=0 \
+    -e TORCH_NCCL_WAIT_TIMEOUT_DUMP_MILSEC=5000 \
+    -e TORCH_NCCL_HEARTBEAT_TIMEOUT_SEC=60 \
+    -v "${BASE}/${MODEL_DIR}:/models/${MODEL_DIR}:ro" \
+    -v "${BASE}/logs:/models/logs" \
+    -v "${CFG_OVERLAY}:/models/${MODEL_DIR}/config.json:ro" \
+    -v "${BASE}/patch/rejection_sampler_utils.py:/opt/vllm/vllm/v1/worker/gpu/spec_decode/rejection_sampler_utils.py:ro" \
+    -v "${BASE}/patch/qwen4_exp_qsa_metax.py:/opt/qwen4-048-candidate/vllm-plugin-FL/vllm_fl/dispatch/backends/vendor/metax/patches/qwen4_exp_qsa_metax.py:ro" \
+    -v "${BASE}/patch/fused_moe_v4.py:/opt/qwen4-051b-candidate/FlagGems-vllm/src/flaggems_vllm/runtime/backend/_metax/ops/fused_moe.py:ro" \
+    -v "${BASE}/patch/w8a8_linear.py:/opt/qwen4-048-candidate/vllm-plugin-FL/vllm_fl/quantization/w8a8/linear.py:ro" \
+    -v "${BASE}/patch/indexer_qsa.py:/opt/vllm/vllm/models/qwen4_exp/nvidia/indexer_qsa.py:ro" \
+    -v "${BASE}/patch/deterministic_ragged_topk_2m.py:/opt/qwen4-051b-candidate/FlagGems-vllm/src/flaggems_vllm/ops/deterministic_ragged_topk.py:ro" \
+    -v "${BASE}/patch/deterministic_ragged_topk_2m.py:/opt/qwen4-051b-candidate/FlagGems-vllm/src/flaggems_vllm/runtime/backend/_metax/ops/deterministic_ragged_topk.py:ro" \
+    "${IMG}" -c "unset PYTHONPATH PYTHONHOME FL_METAX_PR1069_SAMPLER_PROBE VLLM_FL_QSA_PAIRED_PREFIX_PROBE VLLM_FL_METAX_GDN_MIXED_MASK_CLEAR_PROBE VLLM_FL_METAX_GDN_DECODE_GATED_RMSNORM_PROBE
+exec /opt/conda/bin/vllm serve /models/${MODEL_DIR} \
+  --tokenizer /models/${MODEL_DIR}/tokenizer-compat --tokenizer-mode fl_qwen4_exp \
+  --numa-bind --numa-bind-nodes ${numa_node} ${numa_node} --numa-bind-cpus ${cpus} ${cpus} \
+  --trust-remote-code --served-model-name ${SERVED_MODEL} \
+  --host ${BIND_HOST} --port ${port} \
+  --tensor-parallel-size 2 --dtype bfloat16 --max-model-len 1048576 --disable-custom-all-reduce \
+  --gpu-memory-utilization 0.84 --max-num-seqs 64 --max-num-batched-tokens \"\${MAX_BATCHED_TOKENS}\" \
+  --distributed-timeout-seconds 120 \
+  --limit-mm-per-prompt '{\"image\":32,\"video\":1}' \
+  --engram-config '{\"cpu_offload\":true}' \
+  --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3}' \
+  --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser qwen3_coder \
+  --compilation-config '{\"mode\":0,\"cudagraph_mode\":\"FULL_AND_PIECEWISE\",\"cudagraph_capture_sizes\":[1,2,3,4,6,8,12,16,24,32,48,64,80,96],\"max_cudagraph_capture_size\":96}' \
+  --generation-config /models/${MODEL_DIR} --enable-prefix-caching --enable-prompt-tokens-details ${kv_args} \
+  >> /models/logs/${name}.log 2>&1"
+}
+
+case "${MODE}" in
+  a|all) launch_one a "${GPUS_A}" 19390 "${NUMA_A}" "${CPUS_A}" "${FAST_KV_OFFLOAD_GB}" ;;
+  b) ;;
+  *) echo "Expected a, b or all" >&2; exit 1 ;;
+esac
+if [[ "$MODE" != a ]]; then
+  launch_one b "${GPUS_B}" 19400 "${NUMA_B}" "${CPUS_B}" "${HEAVY_KV_OFFLOAD_GB}"
+fi
+
+docker ps --filter "name=fusion-d12-${SELF}-qwen4" --format "table {{.Names}}\t{{.Status}}"

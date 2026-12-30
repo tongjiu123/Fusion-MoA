@@ -1,0 +1,29 @@
+{
+  "schema_version": "fusion_unified_context.v1",
+  "overflow_context": {
+    "enabled": false,
+    "native_context_limit": 1048576
+  },
+  "moa_hooks": {
+    "enable_map_readers": false,
+    "enable_planner_unstick": false,
+    "enable_conflict_arbitration": false,
+    "enable_funnel_panel": false
+  },
+  "roles": {
+    "primary_writer": [
+      {
+        "endpoint_id": "main",
+        "base_url": "https://writer.example.invalid/v1",
+        "model": "replace-with-writer",
+        "max_context_tokens": 1048576,
+        "traffic_class": "foreground"
+      }
+    ],
+    "long_reader": [],
+    "planner": [],
+    "critic": [],
+    "auditor": [],
+    "synthesizer": []
+  }
+}

@@ -1,7 +1,12 @@
 # Fusion-MOA
 
-This repository contains the original minimum viable Pioneer R1 framework and
-the separately versioned, self-contained **Fusion-MOA v0.9.4.8 Gateway**.
+Fusion-MOA serves OpenAI Chat Completions and Anthropic Messages through
+one load balancer. A Gateway can consult independent reviewers while one
+executor owns the final answer and tool calls. A separate loopback service
+can attempt to recover requests that exceed the native context window.
+
+Start with the [cluster map](cluster/README.md) and the deployment guide in
+[English](docs/DEPLOYMENT.md) or [简体中文](docs/DEPLOYMENT.zh-CN.md).
 
 Development repository:
 [`tongjiu123/Fusion-MoA`](https://github.com/tongjiu123/Fusion-MoA).
@@ -10,11 +15,33 @@ is retained separately as the historical R1 archive; it is not renamed or replac
 
 | Source | Purpose | Status |
 | --- | --- | --- |
+| [Entrance router](cluster/router/backup_router.py) | Prefix affinity, load and KV pressure, multi-provider fallback, reasoning shims and engine probing | [Routing reference](docs/LOAD_BALANCER.md) |
+| [Cluster Gateway](cluster/gateway/) | Admission limits, multimodal handling, proposal review and multi-peer Claude Bridge | Current serving code |
+| [Over-1M sidecar](cluster/over1m_sidecar/README.md) | Optional, load-gated overflow processing | Disabled at the router until explicitly enabled |
+| [v0.10.2-unified](versions/v0.10.2-unified/README.md) | Capability routing, evidence views and overflow coordination | [Library and integration contract](docs/OVER1M_AND_UNIFIED_MOA.md) |
+| [Operations](cluster/ops/) and [engine patches](cluster/engine_patches/README.md) | Supervision, dashboard, portal and optional accelerator-specific launchers | Adapt templates to your deployment |
 | [`fusion_moa/`](fusion_moa/) | Minimal Pioneer R1 Python framework | Original API and package version retained |
-| [`versions/v0.9.4.8/`](versions/v0.9.4.8/README.md) | Complete Gateway, current profiles, Claude protocol bridge, portable launchers and offline tests | Latest source release, from the complete October 13 runtime snapshot |
+| [`versions/v0.9.4.8/`](versions/v0.9.4.8/README.md) | Complete Gateway, current profiles, Claude protocol bridge, portable launchers and offline tests | Historical October 13 snapshot |
 | [`versions/v0.9.4.5/`](versions/v0.9.4.5/README.md) | Earlier Gateway candidate | Historical source retained |
 
-## Complete Gateway: v0.9.4.8
+## Offline quickstart
+
+From the repository root with Python 3.10, run the original framework and
+the new integration library without a model, network service or credentials.
+
+```bash
+python3 -B -m unittest discover -s tests -t . -v
+PYTHONPATH=versions/v0.10.2-unified python3 -B -m unittest discover -s versions/v0.10.2-unified/tests -v
+```
+
+For serving, supply compatible engines, match their model IDs and replace
+the example addresses and key in a private copy of the
+[router template](cluster/router/backup_router.template.json). Its seven
+provider names are compatibility routes to Fusion by default. Connecting
+a vendor primary is an explicit data-routing decision. The unified library
+has its own switches and hooks. Starting the cluster does not activate them.
+
+## Historical Gateway v0.9.4.8
 
 **通用、单入口、OpenAI-compatible、D12 唯一最终负责、MoA 按需辅助。**
 

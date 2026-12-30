@@ -1,0 +1,28 @@
+# Keep prober.log intact for legacy empty drain ownership checks.
+/opt/fusion-moa/shim-*.log
+/opt/fusion-moa/dashboard.log
+/opt/fusion-moa/portal.log
+/opt/fusion-moa/gateway-*.log
+/opt/fusion-moa/bridge-*.log {
+    su fusion fusion
+    daily
+    maxsize 200M
+    rotate 7
+    copytruncate
+    compress
+    delaycompress
+    missingok
+    notifempty
+}
+
+/opt/fusion-moa/backup-router.log {
+    su fusion fusion
+    weekly
+    maxsize 500M
+    rotate 4
+    copytruncate
+    compress
+    delaycompress
+    missingok
+    notifempty
+}

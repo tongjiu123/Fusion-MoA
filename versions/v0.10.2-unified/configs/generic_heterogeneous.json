@@ -1,0 +1,88 @@
+{
+  "schema_version": "fusion_unified_context.v1",
+  "overflow_context": {
+    "enabled": false,
+    "default_mode": "auto",
+    "native_context_limit": 1048576,
+    "target_subcall_tokens": 850000,
+    "hard_max_virtual_tokens": 16000000,
+    "max_concurrent_green": 4,
+    "max_concurrent_yellow": 2,
+    "default_deadline_seconds": 300,
+    "shed_on_red_tier": true
+  },
+  "moa_hooks": {
+    "enable_map_readers": true,
+    "enable_planner_unstick": true,
+    "enable_conflict_arbitration": true,
+    "enable_funnel_panel": true,
+    "funnel_max_evidence_tokens": 48000,
+    "native_view_mode": "static_shards",
+    "native_view_max_chars": 24000
+  },
+  "roles": {
+    "primary_writer": [
+      {
+        "endpoint_id": "main-long-pool",
+        "base_url": "https://writer.example.invalid/v1",
+        "model": "replace-with-writer",
+        "max_context_tokens": 1048576,
+        "traffic_class": "foreground",
+        "priority": 10
+      }
+    ],
+    "long_reader": [
+      {
+        "endpoint_id": "reader",
+        "base_url": "https://reader.example.invalid/v1",
+        "model": "replace-with-reader",
+        "max_context_tokens": 1048576,
+        "probe_kind": "prometheus_vllm",
+        "probe_url": "https://reader.example.invalid/metrics",
+        "max_running_green": 2,
+        "max_running_yellow": 4,
+        "max_kv_usage": 0.6,
+        "traffic_class": "background",
+        "strip_gateway_metadata": true,
+        "priority": 10
+      }
+    ],
+    "planner": [
+      {
+        "endpoint_id": "reasoner",
+        "base_url": "https://reasoner.example.invalid/v1",
+        "model": "replace-with-reasoner",
+        "max_context_tokens": 98304,
+        "probe_kind": "gateway_health",
+        "probe_url": "https://reasoner.example.invalid/health",
+        "idle_only": true,
+        "timeout_seconds": 15
+      }
+    ],
+    "critic": [
+      {
+        "endpoint_id": "reasoner",
+        "base_url": "https://reasoner.example.invalid/v1",
+        "model": "replace-with-reasoner",
+        "max_context_tokens": 98304,
+        "probe_kind": "gateway_health",
+        "probe_url": "https://reasoner.example.invalid/health",
+        "idle_only": true,
+        "timeout_seconds": 20
+      }
+    ],
+    "auditor": [
+      {
+        "endpoint_id": "auditor",
+        "base_url": "https://auditor.example.invalid/v1",
+        "model": "replace-with-auditor",
+        "max_context_tokens": 122880,
+        "probe_kind": "prometheus_vllm",
+        "probe_url": "https://auditor.example.invalid/metrics",
+        "idle_only": true,
+        "timeout_seconds": 20
+      }
+    ],
+    "synthesizer": []
+  }
+}

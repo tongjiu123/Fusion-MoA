@@ -1,0 +1,87 @@
+model_list:
+  - model_name: fusion-moa-v0948-general
+    litellm_params:
+      model: openai/fusion-moa-v0948-general
+      api_base: http://127.0.0.1:19036/v1
+      api_key: local-gateway-placeholder
+      use_chat_completions_api: true
+      temperature: 0.6
+      top_p: 0.95
+      presence_penalty: 0.0
+      timeout: 7200
+      extra_body:
+        top_k: 20
+        min_p: 0.0
+        repetition_penalty: 1.0
+        moa:
+          mode: auto
+  - model_name: fusion-peer-node1-a
+    litellm_params:
+      model: openai/fusion-moa-v0948-general
+      api_base: http://127.0.0.1:19036/v1
+      api_key: local-gateway-placeholder
+      use_chat_completions_api: true
+      temperature: 0.6
+      top_p: 0.95
+      presence_penalty: 0.0
+      timeout: 7200
+      extra_body:
+        top_k: 20
+        min_p: 0.0
+        repetition_penalty: 1.0
+        moa:
+          mode: auto
+  - model_name: fusion-peer-node1-b
+    litellm_params:
+      model: openai/fusion-moa-v0948-general
+      api_base: http://127.0.0.1:19126/v1
+      api_key: local-gateway-placeholder
+      use_chat_completions_api: true
+      temperature: 0.6
+      top_p: 0.95
+      presence_penalty: 0.0
+      timeout: 7200
+      extra_body:
+        top_k: 20
+        min_p: 0.0
+        repetition_penalty: 1.0
+        moa:
+          mode: auto
+  - model_name: fusion-peer-node2-a
+    litellm_params:
+      model: openai/fusion-moa-v0948-general
+      api_base: http://127.0.0.1:19046/v1
+      api_key: local-gateway-placeholder
+      use_chat_completions_api: true
+      temperature: 0.6
+      top_p: 0.95
+      presence_penalty: 0.0
+      timeout: 7200
+      extra_body:
+        top_k: 20
+        min_p: 0.0
+        repetition_penalty: 1.0
+        moa:
+          mode: auto
+  - model_name: fusion-peer-node2-b
+    litellm_params:
+      model: openai/fusion-moa-v0948-general
+      api_base: http://127.0.0.1:19056/v1
+      api_key: local-gateway-placeholder
+      use_chat_completions_api: true
+      temperature: 0.6
+      top_p: 0.95
+      presence_penalty: 0.0
+      timeout: 7200
+      extra_body:
+        top_k: 20
+        min_p: 0.0
+        repetition_penalty: 1.0
+        moa:
+          mode: auto
+litellm_settings:
+  use_chat_completions_url_for_anthropic_messages: true
+  drop_params: true
+  callbacks: [callback.proxy_handler_instance]
+general_settings:
+  disable_spend_logs: true
