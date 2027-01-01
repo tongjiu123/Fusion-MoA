@@ -1458,7 +1458,7 @@ def model_identity(attempt: Path, run_dir: Path | None, result: Mapping[str, Any
         endpoint_models = {actor: (item.get("model") if isinstance(item, Mapping) else None)
                            for actor, item in sorted(endpoint["configured_models"].items())}
     if profile is not None:
-        variant = profile.get("FUSION_MODEL_VARIANT", "cx3_baseline")
+        variant = profile.get("FUSION_MODEL_VARIANT", "reference_baseline")
         fields = {k: v for k, v in sorted(profile.items())
                   if not (_PROFILE_NON_IDENTITY.search(str(k)) or k in _PROFILE_NON_IDENTITY_KEYS)}
         configured = {actor: profile[f"V0948_{actor}_MODEL"] for actor in MODEL_ACTORS

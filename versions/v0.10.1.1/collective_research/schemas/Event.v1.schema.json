@@ -1,0 +1,123 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "fusion.collective.event.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "event_type": {
+      "enum": [
+        "decision_state",
+        "shadow_action",
+        "actual_action",
+        "expert_completion",
+        "executor_action",
+        "resource_cost",
+        "request_end"
+      ],
+      "title": "Event Type",
+      "type": "string"
+    },
+    "event_id": {
+      "format": "uuid",
+      "title": "Event Id",
+      "type": "string"
+    },
+    "observer_session_id": {
+      "format": "uuid",
+      "title": "Observer Session Id",
+      "type": "string"
+    },
+    "run_id": {
+      "format": "uuid",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "trial_id": {
+      "format": "uuid",
+      "title": "Trial Id",
+      "type": "string"
+    },
+    "attempt_id": {
+      "format": "uuid",
+      "title": "Attempt Id",
+      "type": "string"
+    },
+    "task_id": {
+      "format": "uuid",
+      "title": "Task Id",
+      "type": "string"
+    },
+    "request_id": {
+      "format": "uuid",
+      "title": "Request Id",
+      "type": "string"
+    },
+    "decision_id": {
+      "format": "uuid",
+      "title": "Decision Id",
+      "type": "string"
+    },
+    "collaboration_id": {
+      "anyOf": [
+        {
+          "format": "uuid",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Collaboration Id"
+    },
+    "scope_kind": {
+      "enum": [
+        "attempt",
+        "request_only"
+      ],
+      "title": "Scope Kind",
+      "type": "string"
+    },
+    "sequence": {
+      "minimum": 1,
+      "title": "Sequence",
+      "type": "integer"
+    },
+    "observed_at_ns": {
+      "minimum": 0,
+      "title": "Observed At Ns",
+      "type": "integer"
+    },
+    "evidence_kind": {
+      "const": "observational",
+      "title": "Evidence Kind",
+      "type": "string"
+    },
+    "data": {
+      "additionalProperties": true,
+      "title": "Data",
+      "type": "object"
+    }
+  },
+  "required": [
+    "schema_version",
+    "event_type",
+    "event_id",
+    "observer_session_id",
+    "run_id",
+    "trial_id",
+    "attempt_id",
+    "task_id",
+    "request_id",
+    "decision_id",
+    "collaboration_id",
+    "scope_kind",
+    "sequence",
+    "observed_at_ns",
+    "evidence_kind",
+    "data"
+  ],
+  "title": "Event",
+  "type": "object"
+}

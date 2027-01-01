@@ -1,0 +1,876 @@
+{
+  "$defs": {
+    "Assignment": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "fusion.intervention.assignment.v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "assignment_id": {
+          "format": "uuid",
+          "title": "Assignment Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "format": "uuid",
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "configuration_id": {
+          "format": "uuid",
+          "title": "Configuration Id",
+          "type": "string"
+        },
+        "protocol_id": {
+          "format": "uuid",
+          "title": "Protocol Id",
+          "type": "string"
+        },
+        "block_id": {
+          "format": "uuid",
+          "title": "Block Id",
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "group_id": {
+          "format": "uuid",
+          "title": "Group Id",
+          "type": "string"
+        },
+        "trial_id": {
+          "format": "uuid",
+          "title": "Trial Id",
+          "type": "string"
+        },
+        "attempt_id": {
+          "format": "uuid",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "action": {
+          "enum": [
+            "NO_COLLABORATION",
+            "D16_ONLY",
+            "D9_ONLY",
+            "D13_ONLY",
+            "D16_D9",
+            "D16_D13",
+            "D9_D13",
+            "FULL_PANEL"
+          ],
+          "title": "Action",
+          "type": "string"
+        },
+        "members": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Members",
+          "type": "array"
+        },
+        "order_index": {
+          "minimum": 0,
+          "title": "Order Index",
+          "type": "integer"
+        },
+        "block_size": {
+          "minimum": 2,
+          "title": "Block Size",
+          "type": "integer"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        },
+        "randomization": {
+          "const": "complete_block_random_permutation",
+          "title": "Randomization",
+          "type": "string"
+        },
+        "randomization_unit": {
+          "const": "execution_slot_within_block",
+          "title": "Randomization Unit",
+          "type": "string"
+        },
+        "marginal_assignment_probability": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Marginal Assignment Probability",
+          "type": "number"
+        },
+        "conditional_assignment_probability": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Conditional Assignment Probability",
+          "type": "number"
+        },
+        "arm_inclusion_probability": {
+          "const": 1.0,
+          "title": "Arm Inclusion Probability",
+          "type": "number"
+        },
+        "memo_id": {
+          "format": "uuid",
+          "title": "Memo Id",
+          "type": "string"
+        },
+        "memo_condition": {
+          "const": "shared_precomputed",
+          "title": "Memo Condition",
+          "type": "string"
+        },
+        "followup_policy": {
+          "const": "inherited_auto",
+          "title": "Followup Policy",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "assignment_id",
+        "snapshot_id",
+        "configuration_id",
+        "protocol_id",
+        "block_id",
+        "run_id",
+        "group_id",
+        "trial_id",
+        "attempt_id",
+        "action",
+        "members",
+        "order_index",
+        "block_size",
+        "seed",
+        "randomization",
+        "randomization_unit",
+        "marginal_assignment_probability",
+        "conditional_assignment_probability",
+        "arm_inclusion_probability",
+        "memo_id",
+        "memo_condition",
+        "followup_policy"
+      ],
+      "title": "Assignment",
+      "type": "object"
+    },
+    "BlockPlan": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "fusion.intervention.block.v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "block_id": {
+          "format": "uuid",
+          "title": "Block Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "format": "uuid",
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "configuration_id": {
+          "format": "uuid",
+          "title": "Configuration Id",
+          "type": "string"
+        },
+        "protocol": {
+          "$ref": "#/$defs/ExperimentProtocol"
+        },
+        "memo": {
+          "$ref": "#/$defs/SharedMemo"
+        },
+        "assignments": {
+          "items": {
+            "$ref": "#/$defs/Assignment"
+          },
+          "title": "Assignments",
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema_version",
+        "block_id",
+        "snapshot_id",
+        "configuration_id",
+        "protocol",
+        "memo",
+        "assignments"
+      ],
+      "title": "BlockPlan",
+      "type": "object"
+    },
+    "BlockRegistration": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "fusion.intervention.registration.v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "block_id": {
+          "format": "uuid",
+          "title": "Block Id",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "format": "uuid",
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "configuration_id": {
+          "format": "uuid",
+          "title": "Configuration Id",
+          "type": "string"
+        },
+        "protocol": {
+          "$ref": "#/$defs/ExperimentProtocol"
+        },
+        "status": {
+          "const": "registered_before_memo",
+          "title": "Status",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "block_id",
+        "snapshot_id",
+        "configuration_id",
+        "protocol",
+        "status"
+      ],
+      "title": "BlockRegistration",
+      "type": "object"
+    },
+    "BranchRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "fusion.intervention.branch.v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "assignment": {
+          "$ref": "#/$defs/Assignment"
+        },
+        "domain": {
+          "enum": [
+            "synthetic",
+            "real_harness"
+          ],
+          "title": "Domain",
+          "type": "string"
+        },
+        "evidence_type": {
+          "enum": [
+            "executed_intervention",
+            "information_injection",
+            "invalid_execution",
+            "not_executed"
+          ],
+          "title": "Evidence Type",
+          "type": "string"
+        },
+        "environment_restored": {
+          "title": "Environment Restored",
+          "type": "boolean"
+        },
+        "harness_resumed": {
+          "title": "Harness Resumed",
+          "type": "boolean"
+        },
+        "intervention_consumed": {
+          "title": "Intervention Consumed",
+          "type": "boolean"
+        },
+        "dispatch": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Dispatch",
+          "type": "array"
+        },
+        "expert_completions": {
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Expert Completions",
+          "type": "array"
+        },
+        "outcome": {
+          "$ref": "#/$defs/ExternalOutcome"
+        },
+        "resources": {
+          "additionalProperties": true,
+          "title": "Resources",
+          "type": "object"
+        },
+        "protocol_errors": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Protocol Errors",
+          "type": "array"
+        }
+      },
+      "required": [
+        "schema_version",
+        "assignment",
+        "domain",
+        "evidence_type",
+        "environment_restored",
+        "harness_resumed",
+        "intervention_consumed",
+        "dispatch",
+        "expert_completions",
+        "outcome",
+        "resources",
+        "protocol_errors"
+      ],
+      "title": "BranchRecord",
+      "type": "object"
+    },
+    "DecisionPoint": {
+      "additionalProperties": false,
+      "properties": {
+        "registration_id": {
+          "format": "uuid",
+          "title": "Registration Id",
+          "type": "string"
+        },
+        "external_request_index": {
+          "minimum": 1,
+          "title": "External Request Index",
+          "type": "integer"
+        },
+        "selected_before_outcome": {
+          "const": true,
+          "title": "Selected Before Outcome",
+          "type": "boolean"
+        },
+        "pending_tool_operations": {
+          "const": 0,
+          "title": "Pending Tool Operations",
+          "type": "integer"
+        },
+        "native_harness_checkpoint": {
+          "title": "Native Harness Checkpoint",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "registration_id",
+        "external_request_index",
+        "selected_before_outcome",
+        "pending_tool_operations",
+        "native_harness_checkpoint"
+      ],
+      "title": "DecisionPoint",
+      "type": "object"
+    },
+    "ExperimentProtocol": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "fusion.intervention.protocol.v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "protocol_id": {
+          "format": "uuid",
+          "title": "Protocol Id",
+          "type": "string"
+        },
+        "run_id": {
+          "format": "uuid",
+          "title": "Run Id",
+          "type": "string"
+        },
+        "group_id": {
+          "format": "uuid",
+          "title": "Group Id",
+          "type": "string"
+        },
+        "decision": {
+          "$ref": "#/$defs/DecisionPoint"
+        },
+        "arms": {
+          "items": {
+            "enum": [
+              "NO_COLLABORATION",
+              "D16_ONLY",
+              "D9_ONLY",
+              "D13_ONLY",
+              "D16_D9",
+              "D16_D13",
+              "D9_D13",
+              "FULL_PANEL"
+            ],
+            "type": "string"
+          },
+          "title": "Arms",
+          "type": "array"
+        },
+        "randomization": {
+          "const": "complete_block_random_permutation",
+          "title": "Randomization",
+          "type": "string"
+        },
+        "seed": {
+          "title": "Seed",
+          "type": "integer"
+        },
+        "remaining_agent_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Remaining Agent Seconds",
+          "type": "number"
+        },
+        "verifier_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Verifier Seconds",
+          "type": "number"
+        },
+        "memo_condition": {
+          "const": "shared_precomputed",
+          "title": "Memo Condition",
+          "type": "string"
+        },
+        "followup_policy": {
+          "const": "inherited_auto",
+          "title": "Followup Policy",
+          "type": "string"
+        },
+        "domain": {
+          "enum": [
+            "synthetic",
+            "real_harness"
+          ],
+          "title": "Domain",
+          "type": "string"
+        },
+        "authorized_isolated_research": {
+          "const": true,
+          "title": "Authorized Isolated Research",
+          "type": "boolean"
+        },
+        "verifier": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/VerifierSpec"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "schema_version",
+        "protocol_id",
+        "run_id",
+        "group_id",
+        "decision",
+        "randomization",
+        "seed",
+        "remaining_agent_seconds",
+        "verifier_seconds",
+        "memo_condition",
+        "followup_policy",
+        "domain",
+        "authorized_isolated_research"
+      ],
+      "title": "ExperimentProtocol",
+      "type": "object"
+    },
+    "ExternalOutcome": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "fusion.intervention.outcome.v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "outcome_id": {
+          "format": "uuid",
+          "title": "Outcome Id",
+          "type": "string"
+        },
+        "attempt_id": {
+          "format": "uuid",
+          "title": "Attempt Id",
+          "type": "string"
+        },
+        "source_ref": {
+          "format": "uuid",
+          "title": "Source Ref",
+          "type": "string"
+        },
+        "source_kind": {
+          "const": "external_verifier",
+          "title": "Source Kind",
+          "type": "string"
+        },
+        "official": {
+          "title": "Official",
+          "type": "boolean"
+        },
+        "verifier_status": {
+          "enum": [
+            "completed",
+            "timeout",
+            "error",
+            "not_run",
+            "missing"
+          ],
+          "title": "Verifier Status",
+          "type": "string"
+        },
+        "score_status": {
+          "enum": [
+            "scored",
+            "unscored",
+            "missing"
+          ],
+          "title": "Score Status",
+          "type": "string"
+        },
+        "reward": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reward"
+        },
+        "outcome": {
+          "anyOf": [
+            {
+              "enum": [
+                "pass",
+                "fail"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Outcome"
+        },
+        "agent_termination": {
+          "enum": [
+            "completed",
+            "censored",
+            "infra_error",
+            "cancelled",
+            "not_run"
+          ],
+          "title": "Agent Termination",
+          "type": "string"
+        },
+        "elapsed_seconds": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Elapsed Seconds"
+        }
+      },
+      "required": [
+        "schema_version",
+        "outcome_id",
+        "attempt_id",
+        "source_ref",
+        "source_kind",
+        "official",
+        "verifier_status",
+        "score_status",
+        "reward",
+        "outcome",
+        "agent_termination"
+      ],
+      "title": "ExternalOutcome",
+      "type": "object"
+    },
+    "ResourceInventory": {
+      "additionalProperties": false,
+      "properties": {
+        "declared_complete": {
+          "title": "Declared Complete",
+          "type": "boolean"
+        },
+        "quiescent": {
+          "title": "Quiescent",
+          "type": "boolean"
+        },
+        "isolation": {
+          "enum": [
+            "trusted_local_file_tools",
+            "external_harness_sandbox"
+          ],
+          "title": "Isolation",
+          "type": "string"
+        },
+        "sqlite_files": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Sqlite Files",
+          "type": "array"
+        },
+        "background_pids": {
+          "items": {
+            "type": "integer"
+          },
+          "title": "Background Pids",
+          "type": "array"
+        },
+        "external_databases": {
+          "items": {
+            "type": "string"
+          },
+          "title": "External Databases",
+          "type": "array"
+        },
+        "network_services": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Network Services",
+          "type": "array"
+        },
+        "external_side_effects": {
+          "items": {
+            "type": "string"
+          },
+          "title": "External Side Effects",
+          "type": "array"
+        }
+      },
+      "required": [
+        "declared_complete",
+        "quiescent",
+        "isolation"
+      ],
+      "title": "ResourceInventory",
+      "type": "object"
+    },
+    "SharedMemo": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "fusion.intervention.memo.v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "memo_id": {
+          "format": "uuid",
+          "title": "Memo Id",
+          "type": "string"
+        },
+        "condition": {
+          "const": "shared_precomputed",
+          "title": "Condition",
+          "type": "string"
+        },
+        "content": {
+          "minLength": 1,
+          "title": "Content",
+          "type": "string"
+        },
+        "finish_reason": {
+          "const": "stop",
+          "title": "Finish Reason",
+          "type": "string"
+        },
+        "elapsed_seconds": {
+          "minimum": 0,
+          "title": "Elapsed Seconds",
+          "type": "number"
+        },
+        "auxiliary_budget_seconds": {
+          "exclusiveMinimum": 0,
+          "title": "Auxiliary Budget Seconds",
+          "type": "number"
+        },
+        "review_budget_seconds": {
+          "minimum": 0,
+          "title": "Review Budget Seconds",
+          "type": "number"
+        },
+        "usage": {
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": "Usage",
+          "type": "object"
+        },
+        "source": {
+          "enum": [
+            "measured_d12_generation",
+            "synthetic_model_transport"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "memo_id",
+        "condition",
+        "content",
+        "finish_reason",
+        "elapsed_seconds",
+        "auxiliary_budget_seconds",
+        "review_budget_seconds",
+        "usage",
+        "source"
+      ],
+      "title": "SharedMemo",
+      "type": "object"
+    },
+    "SnapshotManifest": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "const": "fusion.intervention.snapshot.v1",
+          "title": "Schema Version",
+          "type": "string"
+        },
+        "snapshot_id": {
+          "format": "uuid",
+          "title": "Snapshot Id",
+          "type": "string"
+        },
+        "configuration_id": {
+          "format": "uuid",
+          "title": "Configuration Id",
+          "type": "string"
+        },
+        "protocol": {
+          "$ref": "#/$defs/ExperimentProtocol"
+        },
+        "resources": {
+          "$ref": "#/$defs/ResourceInventory"
+        },
+        "environment_id": {
+          "title": "Environment Id",
+          "type": "string"
+        },
+        "harness_adapter": {
+          "title": "Harness Adapter",
+          "type": "string"
+        },
+        "restore_supported": {
+          "title": "Restore Supported",
+          "type": "boolean"
+        },
+        "restore_checks": {
+          "items": {
+            "type": "string"
+          },
+          "title": "Restore Checks",
+          "type": "array"
+        },
+        "artifacts": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Artifacts",
+          "type": "object"
+        }
+      },
+      "required": [
+        "schema_version",
+        "snapshot_id",
+        "configuration_id",
+        "protocol",
+        "resources",
+        "environment_id",
+        "harness_adapter",
+        "restore_supported",
+        "restore_checks",
+        "artifacts"
+      ],
+      "title": "SnapshotManifest",
+      "type": "object"
+    },
+    "VerifierSpec": {
+      "additionalProperties": false,
+      "properties": {
+        "command": {
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Command",
+          "type": "array"
+        },
+        "official": {
+          "title": "Official",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "command",
+        "official"
+      ],
+      "title": "VerifierSpec",
+      "type": "object"
+    }
+  },
+  "anyOf": [
+    {
+      "$ref": "#/$defs/ExperimentProtocol"
+    },
+    {
+      "$ref": "#/$defs/SnapshotManifest"
+    },
+    {
+      "$ref": "#/$defs/Assignment"
+    },
+    {
+      "$ref": "#/$defs/SharedMemo"
+    },
+    {
+      "$ref": "#/$defs/BlockPlan"
+    },
+    {
+      "$ref": "#/$defs/BlockRegistration"
+    },
+    {
+      "$ref": "#/$defs/ExternalOutcome"
+    },
+    {
+      "$ref": "#/$defs/BranchRecord"
+    }
+  ]
+}

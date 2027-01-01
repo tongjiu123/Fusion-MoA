@@ -8,6 +8,8 @@ can attempt to recover requests that exceed the native context window.
 Start with the [cluster map](cluster/README.md) and the deployment guide in
 [English](docs/DEPLOYMENT.md) or [简体中文](docs/DEPLOYMENT.zh-CN.md).
 
+**[Online cluster vs experimental v0.10 comparison (中文)](docs/ONLINE_VS_V010.md)**
+
 Development repository:
 [`tongjiu123/Fusion-MoA`](https://github.com/tongjiu123/Fusion-MoA).
 The original [`Fusion-MoA-Pioneer-R1`](https://github.com/tongjiu123/Fusion-MoA-Pioneer-R1)
@@ -18,6 +20,7 @@ is retained separately as the historical R1 archive; it is not renamed or replac
 | [Entrance router](cluster/router/backup_router.py) | Prefix affinity, load and KV pressure, multi-provider fallback, reasoning shims and engine probing | [Routing reference](docs/LOAD_BALANCER.md) |
 | [Cluster Gateway](cluster/gateway/) | Admission limits, multimodal handling, proposal review and multi-peer Claude Bridge | Current serving code |
 | [Over-1M sidecar](cluster/over1m_sidecar/README.md) | Optional, load-gated overflow processing | Disabled at the router until explicitly enabled |
+| [v0.10.1.1 research](versions/v0.10.1.1/README.md) | SECCO observation, controlled trials, progress and cost prediction, and per-expert evidence views | Experimental, no fitted router |
 | [v0.10.2-unified](versions/v0.10.2-unified/README.md) | Capability routing, evidence views and overflow coordination | [Library and integration contract](docs/OVER1M_AND_UNIFIED_MOA.md) |
 | [Operations](cluster/ops/) and [engine patches](cluster/engine_patches/README.md) | Supervision, dashboard, portal and optional accelerator-specific launchers | Adapt templates to your deployment |
 | [`fusion_moa/`](fusion_moa/) | Minimal Pioneer R1 Python framework | Original API and package version retained |

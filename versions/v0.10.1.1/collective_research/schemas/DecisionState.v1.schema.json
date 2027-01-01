@@ -1,0 +1,241 @@
+{
+  "$defs": {
+    "ModelConfiguration": {
+      "additionalProperties": false,
+      "properties": {
+        "executor": {
+          "title": "Executor",
+          "type": "string"
+        },
+        "experts": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Experts",
+          "type": "object"
+        },
+        "executor_token_cap": {
+          "title": "Executor Token Cap",
+          "type": "integer"
+        },
+        "executor_timeout_seconds": {
+          "title": "Executor Timeout Seconds",
+          "type": "number"
+        },
+        "request_sampling": {
+          "additionalProperties": true,
+          "title": "Request Sampling",
+          "type": "object"
+        },
+        "panel_strategy": {
+          "enum": [
+            "legacy",
+            "proposal_review"
+          ],
+          "title": "Panel Strategy",
+          "type": "string"
+        },
+        "memo_profile": {
+          "additionalProperties": true,
+          "title": "Memo Profile",
+          "type": "object"
+        },
+        "auxiliary_profiles": {
+          "additionalProperties": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "title": "Auxiliary Profiles",
+          "type": "object"
+        }
+      },
+      "required": [
+        "executor",
+        "experts",
+        "executor_token_cap",
+        "executor_timeout_seconds",
+        "request_sampling",
+        "panel_strategy",
+        "memo_profile",
+        "auxiliary_profiles"
+      ],
+      "title": "ModelConfiguration",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "Structural observations only; not a model-written task summary.",
+  "properties": {
+    "message_count": {
+      "minimum": 0,
+      "title": "Message Count",
+      "type": "integer"
+    },
+    "user_message_count": {
+      "minimum": 0,
+      "title": "User Message Count",
+      "type": "integer"
+    },
+    "tool_calls_observed": {
+      "minimum": 0,
+      "title": "Tool Calls Observed",
+      "type": "integer"
+    },
+    "tool_results_observed": {
+      "minimum": 0,
+      "title": "Tool Results Observed",
+      "type": "integer"
+    },
+    "matched_tool_results": {
+      "minimum": 0,
+      "title": "Matched Tool Results",
+      "type": "integer"
+    },
+    "context_content_chars": {
+      "minimum": 0,
+      "title": "Context Content Chars",
+      "type": "integer"
+    },
+    "prior_completed_requests": {
+      "minimum": 0,
+      "title": "Prior Completed Requests",
+      "type": "integer"
+    },
+    "prior_collaboration_events": {
+      "minimum": 0,
+      "title": "Prior Collaboration Events",
+      "type": "integer"
+    },
+    "prior_expert_completions": {
+      "additionalProperties": {
+        "type": "integer"
+      },
+      "title": "Prior Expert Completions",
+      "type": "object"
+    },
+    "prior_reported_completion_tokens": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Prior Reported Completion Tokens"
+    },
+    "prior_calls_missing_usage": {
+      "minimum": 0,
+      "title": "Prior Calls Missing Usage",
+      "type": "integer"
+    },
+    "prior_model_errors": {
+      "minimum": 0,
+      "title": "Prior Model Errors",
+      "type": "integer"
+    },
+    "prior_length_responses": {
+      "minimum": 0,
+      "title": "Prior Length Responses",
+      "type": "integer"
+    },
+    "history_scope": {
+      "enum": [
+        "process_local_completed_requests",
+        "request_only_no_linkage"
+      ],
+      "title": "History Scope",
+      "type": "string"
+    },
+    "execution_phase": {
+      "enum": [
+        "tool_continuation",
+        "request_without_tool_observations"
+      ],
+      "title": "Execution Phase",
+      "type": "string"
+    },
+    "collaboration_allowed": {
+      "title": "Collaboration Allowed",
+      "type": "boolean"
+    },
+    "auxiliary_budget_seconds": {
+      "minimum": 0,
+      "title": "Auxiliary Budget Seconds",
+      "type": "number"
+    },
+    "remaining_task_budget_seconds": {
+      "title": "Remaining Task Budget Seconds",
+      "type": "null"
+    },
+    "model_configuration": {
+      "$ref": "#/$defs/ModelConfiguration"
+    },
+    "trigger_reason": {
+      "title": "Trigger Reason",
+      "type": "string"
+    },
+    "requested_mode": {
+      "enum": [
+        "auto",
+        "initial_panel",
+        "always",
+        "panel_once"
+      ],
+      "title": "Requested Mode",
+      "type": "string"
+    },
+    "stall_observed": {
+      "title": "Stall Observed",
+      "type": "boolean"
+    },
+    "compact_reused": {
+      "title": "Compact Reused",
+      "type": "boolean"
+    },
+    "compact_status": {
+      "title": "Compact Status",
+      "type": "string"
+    },
+    "effective_message_count": {
+      "minimum": 0,
+      "title": "Effective Message Count",
+      "type": "integer"
+    },
+    "remaining_event_seconds": {
+      "minimum": 0,
+      "title": "Remaining Event Seconds",
+      "type": "number"
+    }
+  },
+  "required": [
+    "message_count",
+    "user_message_count",
+    "tool_calls_observed",
+    "tool_results_observed",
+    "matched_tool_results",
+    "context_content_chars",
+    "prior_completed_requests",
+    "prior_collaboration_events",
+    "prior_expert_completions",
+    "prior_reported_completion_tokens",
+    "prior_calls_missing_usage",
+    "prior_model_errors",
+    "prior_length_responses",
+    "history_scope",
+    "execution_phase",
+    "collaboration_allowed",
+    "auxiliary_budget_seconds",
+    "remaining_task_budget_seconds",
+    "model_configuration",
+    "trigger_reason",
+    "requested_mode",
+    "stall_observed",
+    "compact_reused",
+    "compact_status",
+    "effective_message_count",
+    "remaining_event_seconds"
+  ],
+  "title": "DecisionState",
+  "type": "object"
+}

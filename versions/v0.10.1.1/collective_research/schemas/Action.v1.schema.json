@@ -1,0 +1,92 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "enum": [
+        "NO_COLLABORATION",
+        "D16_ONLY",
+        "D9_ONLY",
+        "D13_ONLY",
+        "D16_D9",
+        "D16_D13",
+        "D9_D13",
+        "FULL_PANEL"
+      ],
+      "title": "Name",
+      "type": "string"
+    },
+    "members": {
+      "items": {
+        "enum": [
+          "D12",
+          "D16",
+          "D9",
+          "D13"
+        ],
+        "type": "string"
+      },
+      "title": "Members",
+      "type": "array"
+    },
+    "topology": {
+      "enum": [
+        "none",
+        "parallel_consultation"
+      ],
+      "title": "Topology",
+      "type": "string"
+    },
+    "auxiliary_seconds": {
+      "minimum": 0,
+      "title": "Auxiliary Seconds",
+      "type": "number"
+    },
+    "max_tokens_by_actor": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "integer"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Max Tokens By Actor",
+      "type": "object"
+    },
+    "policy_version": {
+      "title": "Policy Version",
+      "type": "string"
+    },
+    "trained": {
+      "const": false,
+      "default": false,
+      "title": "Trained",
+      "type": "boolean"
+    },
+    "applicable": {
+      "title": "Applicable",
+      "type": "boolean"
+    },
+    "conditions": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Conditions",
+      "type": "array"
+    }
+  },
+  "required": [
+    "name",
+    "members",
+    "topology",
+    "auxiliary_seconds",
+    "max_tokens_by_actor",
+    "policy_version",
+    "applicable",
+    "conditions"
+  ],
+  "title": "Action",
+  "type": "object"
+}

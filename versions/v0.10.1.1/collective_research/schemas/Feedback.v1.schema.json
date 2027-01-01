@@ -1,0 +1,106 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "const": "fusion.collective.feedback.v1",
+      "title": "Schema Version",
+      "type": "string"
+    },
+    "feedback_id": {
+      "format": "uuid",
+      "title": "Feedback Id",
+      "type": "string"
+    },
+    "run_id": {
+      "format": "uuid",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "trial_id": {
+      "format": "uuid",
+      "title": "Trial Id",
+      "type": "string"
+    },
+    "attempt_id": {
+      "format": "uuid",
+      "title": "Attempt Id",
+      "type": "string"
+    },
+    "source_kind": {
+      "enum": [
+        "verifier",
+        "harness",
+        "operator"
+      ],
+      "title": "Source Kind",
+      "type": "string"
+    },
+    "source_ref": {
+      "format": "uuid",
+      "title": "Source Ref",
+      "type": "string"
+    },
+    "score_status": {
+      "enum": [
+        "scored",
+        "unscored",
+        "missing"
+      ],
+      "title": "Score Status",
+      "type": "string"
+    },
+    "outcome": {
+      "anyOf": [
+        {
+          "enum": [
+            "pass",
+            "fail"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Outcome"
+    },
+    "reward": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Reward"
+    },
+    "termination": {
+      "enum": [
+        "completed",
+        "censored",
+        "infra_error",
+        "cancelled",
+        "not_run",
+        "unknown"
+      ],
+      "title": "Termination",
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "feedback_id",
+    "run_id",
+    "trial_id",
+    "attempt_id",
+    "source_kind",
+    "source_ref",
+    "score_status",
+    "outcome",
+    "reward",
+    "termination"
+  ],
+  "title": "Feedback",
+  "type": "object"
+}

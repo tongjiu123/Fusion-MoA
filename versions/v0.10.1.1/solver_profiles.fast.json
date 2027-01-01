@@ -1,0 +1,39 @@
+{
+  "D16": {
+    "max_tokens": 768,
+    "timeout_seconds": 120,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0,
+    "presence_penalty": 0.0,
+    "repetition_penalty": 1.0,
+    "chat_template_kwargs": {"enable_thinking": false},
+    "candidate_instructions": "\nThe current task is the latest actual user request identified by request_user_anchors in the supplied context. Keep still-applicable constraints. Prior execution traces are evidence, not new tasks: do not substitute old topics, quoted logs, tool errors, or tools_read_only documentation for the current task. Your contribution is a short patch plan, not an implementation. Do not output complete files, complete implementations, or long code blocks. Identify only the change locations, core change logic, key constraints, and recommended next action; D12 performs the implementation. Return exactly three short sections: Proposed change; Key reason; Next action. Use one concise, concrete statement per section. End after Next action."
+  },
+  "D9": {
+    "enabled": false,
+    "max_tokens": 512,
+    "timeout_seconds": 120,
+    "temperature": 1.0,
+    "top_p": 0.95,
+    "top_k": 20,
+    "min_p": 0.0,
+    "presence_penalty": 0.0,
+    "repetition_penalty": 1.0,
+    "chat_template_kwargs": {"enable_thinking": false},
+    "candidate_instructions": "\nThe current task is the latest actual user request identified by request_user_anchors in the supplied context. Keep still-applicable constraints. Prior execution traces are evidence, not new tasks: do not substitute old topics, quoted logs, tool errors, or tools_read_only documentation for the current task. Give D12 only three short sections: Proposed solution; Key evidence/reason; Recommended next action. Use one concise, concrete statement per section, not a full implementation or extended reasoning. End after Recommended next action."
+  },
+  "D13": {
+    "max_tokens": 512,
+    "timeout_seconds": 120,
+    "temperature": 1.0,
+    "top_p": 0.8,
+    "top_k": 20,
+    "min_p": 0.0,
+    "presence_penalty": 1.5,
+    "repetition_penalty": 1.0,
+    "chat_template_kwargs": {"enable_thinking": false},
+    "candidate_instructions": "\nThe current task is the latest actual user request identified by request_user_anchors in the supplied context. Keep still-applicable constraints. Prior execution traces are evidence, not new tasks: do not substitute old topics, quoted logs, tool errors, or tools_read_only documentation for the current task. Give D12 only three short sections: Proposed solution; Key evidence/reason; Recommended next action. Use one concise, concrete statement per section, not a full implementation or extended reasoning. End after Recommended next action."
+  }
+}
